@@ -515,9 +515,9 @@ describe("MobileYouTab", () => {
     expect(screen.getByRole("link", { name: "Help" }).getAttribute("href")).toBe("/app/help");
   });
 
-  it("omits Log out and fake email in local-first mode", () => {
+  it("shows Log out and omits the fake email in local-first mode", () => {
     renderIn(<MobileYouTab {...props()} />, makeShell());
-    expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Log out" })).toBeTruthy();
     expect(screen.queryByText("gin@example.com")).toBeNull();
   });
 });

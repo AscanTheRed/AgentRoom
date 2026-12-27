@@ -25,8 +25,10 @@ describe("Sidebar Home and sign-out polish", () => {
     expect(header).toContain("<Logo />");
   });
 
-  it("omits Sign out and fake email in local-first mode", () => {
-    expect(sidebar).not.toContain('aria-label="Sign out"');
+  it("keeps Sign out beside the profile name and omits the fake email", () => {
+    expect(sidebar).toContain('aria-label="Sign out"');
+    expect(sidebar).toContain("<LogOut");
+    expect(sidebar).toContain('navigate({ to: "/", replace: true })');
     expect(sidebar).not.toContain("profile.email");
     expect(sidebar).not.toContain('navigate({ to: "/auth"');
   });

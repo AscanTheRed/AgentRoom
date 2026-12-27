@@ -1,8 +1,10 @@
 // The You tab on phones (below 768px): profile, reading and appearance, Help and Log out.
-import { Link } from "@tanstack/react-router";
-import { ChevronRight, CircleHelp, Pencil, Sparkles, Type, Volume2, VolumeX } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ChevronRight, CircleHelp, LogOut, Pencil, Sparkles, Type, Volume2, VolumeX } from "lucide-react";
 import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
 import type { RoomMusic } from "@/hooks/use-room-music";
 import { cn } from "@/lib/utils";
 import { ParticipantAvatar } from "../Avatar";
@@ -25,8 +27,18 @@ export function MobileYouTab({
   atmosphereTheme: string;
   onOpenAtmosphere: () => void;
 }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [profileOpen, setProfileOpen] = useState(false);
   const failed = music.status === "error";
+
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    await fetch("/api/public/leave-session", { method: "POST" }).catch(() => undefined);
+    void navigate({ to: "/", replace: true });
+  }
 
 
   return (
@@ -82,13 +94,18 @@ export function MobileYouTab({
           </button>
         </section>
 
-        <section aria-label="Help" className={card}>
-          <p className={heading}>Help</p>
+        <section aria-label="Help & Account" className={card}>
+          <p className={heading}>Help & Account</p>
           <Link to="/app/help" className={row}>
             <CircleHelp className="size-4 text-muted-foreground" aria-hidden="true" />
             <span className="truncate font-medium">Help</span>
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
           </Link>
+          <button type="button" onClick={() => void signOut()} className={row}>
+            <LogOut className="size-4 text-muted-foreground" aria-hidden="true" />
+            <span className="truncate font-medium">Log out</span>
+            <span />
+          </button>
         </section>
       </div>
       <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />

@@ -20,6 +20,7 @@ import { ProfileDialog } from "./ProfileDialog";
 import { RemoveAgentFromRoomAction } from "./RemoveAgentFromRoomDialog";
 import { RoomAgents } from "./RoomAgents";
 import { RoomIcon } from "./RoomIcon";
+import { supabase } from "@/integrations/supabase/client";
 import { useShell } from "./shell-context";
 
 function inviteToken(input: string): string | null {
@@ -97,6 +98,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   function openAgentSection() {
     if (activeRoomId) setRoomAgentPickerOpen(true);
     else shell.openAgentDialog();
+  }
+
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    await fetch("/api/public/leave-session", { method: "POST" }).catch(() => undefined);
+    void navigate({ to: "/", replace: true });
   }
 
 
@@ -309,7 +318,11 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <span className="block truncate text-sm font-medium">{profile.displayName}</span>
           </span>
         </button>
-
+        <Hint text="Sign out" side="top">
+          <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label="Sign out">
+            <LogOut className="size-4" />
+          </Button>
+        </Hint>
       </div>
 
       <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />

@@ -23,6 +23,7 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppRoomIdRouteImport } from './routes/_authenticated/app.$roomId'
 import { Route as AuthenticatedAppHelpRouteImport } from './routes/_authenticated/app.help'
+import { Route as ApiPublicLeaveSessionRouteImport } from './routes/api/public/leave-session'
 import { Route as ApiPublicMcpOauthCallbackRouteImport } from './routes/api/public/mcp-oauth-callback'
 import { Route as ApiPublicRoomMcpRouteImport } from './routes/api/public/room-mcp'
 import { Route as ApiPublicJobsAgentOnlyTickRouteImport } from './routes/api/public/jobs/agent-only-tick'
@@ -96,6 +97,11 @@ const AuthenticatedAppHelpRoute = AuthenticatedAppHelpRouteImport.update({
   path: '/help',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const ApiPublicLeaveSessionRoute = ApiPublicLeaveSessionRouteImport.update({
+  id: '/api/public/leave-session',
+  path: '/api/public/leave-session',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMcpOauthCallbackRoute =
   ApiPublicMcpOauthCallbackRouteImport.update({
     id: '/api/public/mcp-oauth-callback',
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/app/$roomId': typeof AuthenticatedAppRoomIdRoute
   '/app/help': typeof AuthenticatedAppHelpRoute
+  '/api/public/leave-session': typeof ApiPublicLeaveSessionRoute
   '/api/public/mcp-oauth-callback': typeof ApiPublicMcpOauthCallbackRoute
   '/api/public/room-mcp': typeof ApiPublicRoomMcpRoute
   '/app/': typeof AuthenticatedAppIndexRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/app/$roomId': typeof AuthenticatedAppRoomIdRoute
   '/app/help': typeof AuthenticatedAppHelpRoute
+  '/api/public/leave-session': typeof ApiPublicLeaveSessionRoute
   '/api/public/mcp-oauth-callback': typeof ApiPublicMcpOauthCallbackRoute
   '/api/public/room-mcp': typeof ApiPublicRoomMcpRoute
   '/app': typeof AuthenticatedAppIndexRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/app/$roomId': typeof AuthenticatedAppRoomIdRoute
   '/_authenticated/app/help': typeof AuthenticatedAppHelpRoute
+  '/api/public/leave-session': typeof ApiPublicLeaveSessionRoute
   '/api/public/mcp-oauth-callback': typeof ApiPublicMcpOauthCallbackRoute
   '/api/public/room-mcp': typeof ApiPublicRoomMcpRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/app/$roomId'
     | '/app/help'
+    | '/api/public/leave-session'
     | '/api/public/mcp-oauth-callback'
     | '/api/public/room-mcp'
     | '/app/'
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/app/$roomId'
     | '/app/help'
+    | '/api/public/leave-session'
     | '/api/public/mcp-oauth-callback'
     | '/api/public/room-mcp'
     | '/app'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/_authenticated/app/$roomId'
     | '/_authenticated/app/help'
+    | '/api/public/leave-session'
     | '/api/public/mcp-oauth-callback'
     | '/api/public/room-mcp'
     | '/_authenticated/app/'
@@ -237,6 +249,7 @@ export interface RootRouteChildren {
   ApiLocalEventsRoute: typeof ApiLocalEventsRoute
   ApiLocalStorageRoute: typeof ApiLocalStorageRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  ApiPublicLeaveSessionRoute: typeof ApiPublicLeaveSessionRoute
   ApiPublicMcpOauthCallbackRoute: typeof ApiPublicMcpOauthCallbackRoute
   ApiPublicRoomMcpRoute: typeof ApiPublicRoomMcpRoute
   ApiPublicJobsAgentOnlyTickRoute: typeof ApiPublicJobsAgentOnlyTickRoute
@@ -342,6 +355,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppHelpRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/leave-session': {
+      id: '/api/public/leave-session'
+      path: '/api/public/leave-session'
+      fullPath: '/api/public/leave-session'
+      preLoaderRoute: typeof ApiPublicLeaveSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mcp-oauth-callback': {
       id: '/api/public/mcp-oauth-callback'
       path: '/api/public/mcp-oauth-callback'
@@ -403,6 +423,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLocalEventsRoute: ApiLocalEventsRoute,
   ApiLocalStorageRoute: ApiLocalStorageRoute,
   InviteTokenRoute: InviteTokenRoute,
+  ApiPublicLeaveSessionRoute: ApiPublicLeaveSessionRoute,
   ApiPublicMcpOauthCallbackRoute: ApiPublicMcpOauthCallbackRoute,
   ApiPublicRoomMcpRoute: ApiPublicRoomMcpRoute,
   ApiPublicJobsAgentOnlyTickRoute: ApiPublicJobsAgentOnlyTickRoute,
