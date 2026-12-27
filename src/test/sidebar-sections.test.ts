@@ -89,7 +89,7 @@ describe("Sidebar sections", () => {
     expect(screen.getByText("Room agent list")).not.toBeVisible();
     expect(screen.getByRole("button", { name: "Remove agent" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Add agent to room" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Rooms In RedChat" }));
+    fireEvent.click(screen.getByRole("button", { name: "RoomsIn RedChat" }));
     expect(screen.queryByText("In RedChat")).toBeNull();
   });
 

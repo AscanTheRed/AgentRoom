@@ -93,7 +93,7 @@ describe("public language selector", () => {
   it("translates /download", () => {
     const download = renderRoute(DownloadRoute);
     switchToJapanese();
-    expect(screen.getByRole("heading", { level: 1, name: "AgentRoomを、自分のコンピューターで。 近日公開" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "AgentRoomを、自分のコンピューターで。近日公開" })).toBeInTheDocument();
     expect(screen.getByText("ファンメイド・非営利・オープンソース計画")).toBeInTheDocument();
     download.unmount();
   });
