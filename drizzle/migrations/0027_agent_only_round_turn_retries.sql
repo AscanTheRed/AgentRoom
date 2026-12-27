@@ -1,0 +1,1 @@
+ALTER TABLE public.agent_only_rounds ADD COLUMN turn_retries integer NOT NULL DEFAULT 0;

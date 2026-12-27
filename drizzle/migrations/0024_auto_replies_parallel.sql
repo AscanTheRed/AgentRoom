@@ -1,0 +1,3 @@
+ALTER TABLE public.messages ADD COLUMN auto_replies_parallel boolean;
+COMMENT ON COLUMN public.messages.auto_replies_parallel IS 'Auto rooms only: true when the Room Orchestrator gave no usable answer and every eligible agent answers this human message at once (the fallback); false when the replies run one after the other. Written by the server together with auto_reply_member_ids; null on older messages, which run one after the other.';
+REVOKE INSERT (auto_replies_parallel), UPDATE (auto_replies_parallel) ON public.messages FROM anon, authenticated;

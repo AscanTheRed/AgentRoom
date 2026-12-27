@@ -1,0 +1,44 @@
+@echo off
+rem AgentRoom local start script (Windows).
+rem Installs dependencies if needed, builds the app, then runs "npm start".
+setlocal
+cd /d "%~dp0"
+
+where node >nul 2>nul
+if errorlevel 1 goto :nonode
+where npm >nul 2>nul
+if errorlevel 1 goto :nonode
+
+if not exist "node_modules\" (
+  echo Installing dependencies ^(npm install^)...
+  call npm install
+  if errorlevel 1 goto :failed
+)
+
+echo Building AgentRoom ^(npm run build^)...
+call npm run build
+if errorlevel 1 goto :failed
+
+echo Starting AgentRoom... Open http://localhost:3000 in your browser ^(or the port set in PORT^).
+if exist ".env" (
+  rem npm start does not read .env by itself; load it here when present ^(optional SMTP settings^).
+  node --env-file=.env .output\server\index.mjs
+) else (
+  call npm start
+)
+if errorlevel 1 goto :failed
+goto :end
+
+:nonode
+echo Node.js and npm are required. Install Node.js 20.19+ or 22.12+ from https://nodejs.org and try again.
+pause
+exit /b 1
+
+:failed
+echo.
+echo AgentRoom could not start. See the messages above.
+pause
+exit /b 1
+
+:end
+endlocal

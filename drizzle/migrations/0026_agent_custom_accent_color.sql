@@ -1,0 +1,2 @@
+ALTER TABLE public.agents DROP CONSTRAINT agents_accent_color_check, ADD CONSTRAINT agents_accent_color_check CHECK (accent_color IS NULL OR accent_color IN ('pink','blue','violet','emerald','amber','coral','cyan','lime') OR accent_color ~ '^#[0-9A-Fa-f]{6}$');
+ALTER TABLE public.room_members DROP CONSTRAINT room_members_accent_color_check, ADD CONSTRAINT room_members_accent_color_check CHECK (accent_color IS NULL OR accent_color IN ('pink','blue','violet','emerald','amber','coral','cyan','lime') OR accent_color ~ '^#[0-9A-Fa-f]{6}$');

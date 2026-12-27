@@ -1,0 +1,3 @@
+ALTER TABLE public.messages ADD COLUMN release_delays_ms jsonb;
+COMMENT ON COLUMN public.messages.release_delays_ms IS 'Parallel rooms only: member id -> milliseconds after created_at at which that agent is released for this message. Drawn once when the message is saved; null in other modes.';
+REVOKE INSERT (release_delays_ms), UPDATE (release_delays_ms) ON public.messages FROM anon, authenticated;

@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS beta_disclaimer_accepted_at timestamptz;
+REVOKE INSERT (beta_disclaimer_accepted_at), UPDATE (beta_disclaimer_accepted_at) ON public.profiles FROM anon, authenticated;

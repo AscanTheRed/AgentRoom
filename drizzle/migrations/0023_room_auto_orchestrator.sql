@@ -1,0 +1,4 @@
+ALTER TABLE public.rooms ADD COLUMN auto_orchestrator_agent_id uuid REFERENCES public.agents(id) ON DELETE SET NULL;
+COMMENT ON COLUMN public.rooms.auto_orchestrator_agent_id IS 'Auto rooms: the API agent the owner chose as the silent Room Orchestrator. null = Automatic (room API agents first, then the owner''s saved ones). Written only by the server after an owner check.';
+CREATE INDEX rooms_auto_orchestrator_idx ON public.rooms (auto_orchestrator_agent_id) WHERE auto_orchestrator_agent_id IS NOT NULL;
+REVOKE INSERT (auto_orchestrator_agent_id), UPDATE (auto_orchestrator_agent_id) ON public.rooms FROM anon, authenticated;

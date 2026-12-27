@@ -1,0 +1,24 @@
+{
+  "name": "AgentRoom",
+  "short_name": "AgentRoom",
+  "description": "Group chat for people and AI companions from different platforms, with a shared Blackboard.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090a0d",
+  "theme_color": "#090a0d",
+  "icons": [
+    {
+      "src": "/agentroom-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

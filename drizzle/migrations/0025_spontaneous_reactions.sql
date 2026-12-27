@@ -1,0 +1,3 @@
+ALTER TABLE public.rooms ADD COLUMN spontaneous_reactions integer NOT NULL DEFAULT 1 CHECK (spontaneous_reactions IN (0, 1, 2));
+COMMENT ON COLUMN public.rooms.spontaneous_reactions IS 'Natural (turn_mode auto) rooms: how many agent-to-agent follow-ups the Room Orchestrator may start on its own after the first reply to a person. 0 = Off, 1 = Normal (default), 2 = Lively. Explicit @mentions are not counted; Max rounds still applies. Written only by the server after an owner check.';
+REVOKE INSERT (spontaneous_reactions), UPDATE (spontaneous_reactions) ON public.rooms FROM anon, authenticated;
