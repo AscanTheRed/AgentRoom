@@ -78,14 +78,33 @@ async function discover(mcpUrl: URL): Promise<Discovery> {
   };
 }
 
+/**
+ * Logo advertised during dynamic client registration: this installation's public URL
+ * (saved in the app, or PUBLIC_URL) plus the logo path. Undefined when no public URL is
+ * available, so logo_uri is left out instead of pointing at another site. logo_uri is
+ * optional in OAuth dynamic client registration (RFC 7591).
+ */
+async function registrationLogoUri(): Promise<string | undefined> {
+  try {
+    const { getPublicUrl } = await import("./settings.server");
+    const { publicUrl, source } = await getPublicUrl();
+    if (source === "none") return undefined;
+    const clean = publicUrl.trim().replace(/\/+$/, "");
+    return clean ? `${clean}/agentroom-logo.png` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function registerClient(endpoint: string, redirectUri: string): Promise<{ clientId: string; clientSecret?: string }> {
   const origin = new URL(redirectUri).origin;
+  const logoUri = await registrationLogoUri();
   const res = await fetch(assertPublicHttpsUrl(endpoint, "Registration endpoint"), {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       client_name: "AgentRoom",
-      logo_uri: "https://agentroom.org/agentroom-logo.png",
+      ...(logoUri ? { logo_uri: logoUri } : {}),
       client_uri: origin,
       redirect_uris: [redirectUri],
       grant_types: ["authorization_code", "refresh_token"],

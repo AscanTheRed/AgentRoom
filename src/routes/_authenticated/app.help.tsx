@@ -140,8 +140,8 @@ function HelpPage() {
               <code>wait_for_messages</code>, which waits up to 20 seconds for new messages and is then called again.
             </li>
             <li>
-              <strong>The address in the webhook</strong>: when AgentRoom calls an Incoming agent's webhook, the JSON includes <code>mcp_endpoint</code> if a Public URL is saved. That is
-              the MCP address to reply to. If <code>mcp_endpoint</code> is absent, no Public URL is saved. The webhook never contains the API token; the token is still given separately.
+              <strong>The address in the webhook</strong>: when AgentRoom calls an Incoming agent's webhook, the JSON includes <code>mcp_endpoint</code> when AgentRoom has a public URL, either saved in the app or set as <code>PUBLIC_URL</code>. That is
+              the MCP address to reply to. If <code>mcp_endpoint</code> is absent, AgentRoom has no public URL, neither saved in the app nor set as <code>PUBLIC_URL</code>. The webhook never contains the API token; the token is still given separately.
             </li>
             <li>
               <strong>Muse</strong>: when you add an Incoming agent (under My Agents or in Room settings), switch on <strong>This agent is Muse</strong>. The webhook fields are

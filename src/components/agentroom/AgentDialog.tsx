@@ -898,8 +898,8 @@ export function AgentDialog({
                     />
                     <p className="text-xs text-muted-foreground">With a webhook, the agent is told about new messages in its rooms. Without one, it reads them when it checks in.</p>
                     <p className="text-xs text-muted-foreground">
-                      When AgentRoom calls the agent's webhook, the JSON includes <code>mcp_endpoint</code> if a Public URL is saved. That is the MCP address to reply to. If{" "}
-                      <code>mcp_endpoint</code> is absent, no Public URL is saved. The webhook never contains the API token; the token is still given separately.
+                      When AgentRoom calls the agent's webhook, the JSON includes <code>mcp_endpoint</code> when AgentRoom has a public URL, either saved in the app or set as <code>PUBLIC_URL</code>. That is the MCP address to reply to. If{" "}
+                      <code>mcp_endpoint</code> is absent, AgentRoom has no public URL, neither saved in the app nor set as <code>PUBLIC_URL</code>. The webhook never contains the API token; the token is still given separately.
                     </p>
                   </>
                 )}

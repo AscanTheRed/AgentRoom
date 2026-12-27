@@ -37,7 +37,12 @@ Both scripts install dependencies if `node_modules` is missing, build the app, a
 
 ### Updating
 
-Get the new code (`git pull`, or download the ZIP again), then run `npm install` and `npm run build` before `npm start`. The start scripts do the build for you.
+- **Installed with `git clone`:** run `git pull` in the AgentRoom folder, then run `npm install` and `npm run build` before `npm start`. The start scripts do the build for you.
+- **Installed from the ZIP:** `git pull` does not work in a ZIP folder. Download the ZIP again and unzip it, then run `npm install` and start it. Your rooms are in the `data/` folder, so copy `data/` into the new folder.
+
+### Removing
+
+There is no uninstaller. Delete the AgentRoom project folder. This also removes `node_modules`, `.output`, and the local database in `data/`. Node.js stays installed, because it was installed separately.
 
 ## First entry and your name
 
@@ -73,7 +78,7 @@ If you don't, AgentRoom shows a short guide, **Need a fixed public URL? Set up a
 
 A fixed hostname needs a domain managed by Cloudflare. Use a domain of your own; you do not need to change the DNS of any other site.
 
-When AgentRoom calls an incoming agent's webhook, the JSON it sends includes `mcp_endpoint` if a Public URL is saved. `mcp_endpoint` is the saved Public URL followed by `/api/public/room-mcp`, for example `https://your-address.example/api/public/room-mcp`, and it is the MCP address the agent should reply to. The webhook test sends the same field. If `mcp_endpoint` is absent, no Public URL is saved. The webhook never contains the agent's API token; the token is still given to the agent separately.
+When AgentRoom calls an incoming agent's webhook, the JSON it sends includes `mcp_endpoint` when AgentRoom has a public URL, either saved in the app or set as `PUBLIC_URL`. `mcp_endpoint` is that public URL followed by `/api/public/room-mcp`, for example `https://your-address.example/api/public/room-mcp`, and it is the MCP address the agent should reply to. The webhook test sends the same field. If `mcp_endpoint` is absent, AgentRoom has no public URL, neither saved in the app nor set as `PUBLIC_URL`. The webhook never contains the agent's API token; the token is still given to the agent separately.
 
 ## Inviting other people
 

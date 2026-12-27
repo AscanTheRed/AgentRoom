@@ -111,11 +111,11 @@ describe("switching agents on or off", () => {
 
 describe("agent sign-in return address", () => {
   it("returns only to this app's own address", () => {
-    expect(oauthCallbackUrl("https://anybotchat.lovable.app", ["anybotchat.lovable.app"])).toBe(
-      "https://anybotchat.lovable.app/api/public/mcp-oauth-callback",
+    expect(oauthCallbackUrl("https://agentroom.example", ["agentroom.example"])).toBe(
+      "https://agentroom.example/api/public/mcp-oauth-callback",
     );
-    expect(() => oauthCallbackUrl("https://evil.example", ["anybotchat.lovable.app"])).toThrow();
-    expect(() => oauthCallbackUrl("not a url", ["anybotchat.lovable.app"])).toThrow();
-    expect(() => oauthCallbackUrl("http://anybotchat.lovable.app", ["anybotchat.lovable.app"])).toThrow();
+    expect(() => oauthCallbackUrl("https://evil.example", ["agentroom.example"])).toThrow();
+    expect(() => oauthCallbackUrl("not a url", ["agentroom.example"])).toThrow();
+    expect(() => oauthCallbackUrl("http://agentroom.example", ["agentroom.example"])).toThrow();
   });
 });

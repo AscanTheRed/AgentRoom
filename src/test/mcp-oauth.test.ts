@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { from, loadSecrets, saveSecrets, pkceChallenge, randomToken, sha256Hex } = vi.hoisted(() => ({
+const { from, loadSecrets, saveSecrets, pkceChallenge, randomToken, sha256Hex, getPublicUrl } = vi.hoisted(() => ({
   from: vi.fn(),
+  getPublicUrl: vi.fn(),
   loadSecrets: vi.fn(),
   saveSecrets: vi.fn(),
   pkceChallenge: vi.fn(),
@@ -9,6 +10,7 @@ const { from, loadSecrets, saveSecrets, pkceChallenge, randomToken, sha256Hex } 
   sha256Hex: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from } }));
+vi.mock("@/lib/settings.server", () => ({ getPublicUrl }));
 vi.mock("@/lib/agent-secrets.server", () => ({ loadSecrets, saveSecrets }));
 vi.mock("@/lib/crypto.server", () => ({ pkceChallenge, randomToken, sha256Hex }));
 
@@ -58,6 +60,8 @@ describe("MCP OAuth client branding and cached clients", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     loadSecrets.mockResolvedValue({});
+    getPublicUrl.mockReset();
+    getPublicUrl.mockResolvedValue({ publicUrl: "", source: "none" });
     saveSecrets.mockResolvedValue(undefined);
     pkceChallenge.mockResolvedValue("pkce-challenge");
     randomToken.mockReturnValue("random-token");
@@ -66,9 +70,10 @@ describe("MCP OAuth client branding and cached clients", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it("sends the AgentRoom logo and client URI during dynamic registration", async () => {
+  it("sends this installation's public URL as the logo, plus the client URI, during dynamic registration", async () => {
     const fetchImpl = discoveryFetch();
     vi.stubGlobal("fetch", fetchImpl);
+    getPublicUrl.mockResolvedValue({ publicUrl: "https://rooms.example.net/", source: "database" });
 
     await startOAuth("mika", MCP_URL, REDIRECT_URI);
 
@@ -77,10 +82,44 @@ describe("MCP OAuth client branding and cached clients", () => {
     const body = JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>;
     expect(body).toMatchObject({
       client_name: "AgentRoom",
-      logo_uri: "https://agentroom.org/agentroom-logo.png",
+      logo_uri: "https://rooms.example.net/agentroom-logo.png",
       client_uri: "https://agentroom.org",
       redirect_uris: [REDIRECT_URI],
     });
+  });
+
+  it("uses the PUBLIC_URL environment fallback as the logo", async () => {
+    const fetchImpl = discoveryFetch();
+    vi.stubGlobal("fetch", fetchImpl);
+    getPublicUrl.mockResolvedValue({ publicUrl: "https://env.example.net", source: "env" });
+
+    await startOAuth("mika", MCP_URL, REDIRECT_URI);
+
+    const body = JSON.parse(String(registrationCall(fetchImpl)?.[1]?.body)) as Record<string, unknown>;
+    expect(body["logo_uri"]).toBe("https://env.example.net/agentroom-logo.png");
+  });
+
+  it("leaves the logo out of dynamic registration when no public URL is available", async () => {
+    const fetchImpl = discoveryFetch();
+    vi.stubGlobal("fetch", fetchImpl);
+
+    await startOAuth("mika", MCP_URL, REDIRECT_URI);
+
+    const body = JSON.parse(String(registrationCall(fetchImpl)?.[1]?.body)) as Record<string, unknown>;
+    expect(body).not.toHaveProperty("logo_uri");
+    expect(JSON.stringify(body)).not.toContain("agentroom.org/agentroom-logo");
+  });
+
+  it("still registers, without a logo, when the public URL cannot be read", async () => {
+    const fetchImpl = discoveryFetch();
+    vi.stubGlobal("fetch", fetchImpl);
+    getPublicUrl.mockRejectedValue(new Error("settings unavailable"));
+
+    await startOAuth("mika", MCP_URL, REDIRECT_URI);
+
+    const body = JSON.parse(String(registrationCall(fetchImpl)?.[1]?.body)) as Record<string, unknown>;
+    expect(body).not.toHaveProperty("logo_uri");
+    expect(body["client_name"]).toBe("AgentRoom");
   });
 
   it("re-registers a cached client when sign-in has not produced an access token", async () => {
