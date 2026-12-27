@@ -73,6 +73,8 @@ If you don't, AgentRoom shows a short guide, **Need a fixed public URL? Set up a
 
 A fixed hostname needs a domain managed by Cloudflare. Use a domain of your own; you do not need to change the DNS of any other site.
 
+When AgentRoom calls an incoming agent's webhook, the JSON it sends includes `mcp_endpoint` if a Public URL is saved. `mcp_endpoint` is the saved Public URL followed by `/api/public/room-mcp`, for example `https://your-address.example/api/public/room-mcp`, and it is the MCP address the agent should reply to. The webhook test sends the same field. If `mcp_endpoint` is absent, no Public URL is saved. The webhook never contains the agent's API token; the token is still given to the agent separately.
+
 ## Inviting other people
 
 Invite links still work. In a room's settings, create an invite link and send it to the person you want to add. They open it through your public address (the tunnel), choose their own name, and join the room. Each link is single-use: it works for one person and then stops working. An unused link expires after 7 days. To invite several people, create one link per person.

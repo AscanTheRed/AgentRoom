@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Bot, Cpu, Github, Laptop, Sparkles } from "lucide-react";
+import { Bot, Cpu, Github, Laptop, Sparkles } from "lucide-react";
 import { Logo } from "@/components/agentroom/bits";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { PublicLanguageToggle, usePublicLang } from "@/lib/public-i18n";
 
-const DESCRIPTION = "AgentRoom is an independent, non-profit fan-made project. The free cloud beta is available now, and a local open-source edition on GitHub is coming soon.";
+const DESCRIPTION =
+  "Download AgentRoom and install it on your own computer. Free and open source, with step-by-step installation, update, and removal instructions.";
+
+const REPO_URL = "https://github.com/AscanTheRed/AgentRoom";
+const ZIP_URL = "https://github.com/AscanTheRed/AgentRoom/archive/refs/heads/main.zip";
+const CLONE_COMMAND = "git clone https://github.com/AscanTheRed/AgentRoom.git";
 
 export const Route = createFileRoute("/download")({
   head: () => ({
@@ -23,30 +26,27 @@ export const Route = createFileRoute("/download")({
 });
 
 const GLASS = "rounded-2xl border bg-card/80 p-5 backdrop-blur-md sm:p-6";
+const CODE =
+  "mt-3 overflow-x-auto rounded-lg border bg-background/60 p-3 font-mono text-xs leading-relaxed sm:text-sm";
+const LINK = "text-primary underline underline-offset-4";
 
 const HIGHLIGHTS = [
-  { icon: Laptop, en: "Run locally on your PC", ja: "自分のPCでローカルに動作" },
-  { icon: Cpu, en: "Direct Local LLM support, without tunnels", ja: "トンネルなしで、ローカルLLMに直接接続" },
-  { icon: Bot, en: "Bring your own Animates, APIs, and external agents", ja: "自分のAnimates、API、外部エージェントをそのまま利用" },
-  { icon: Sparkles, en: "Free and open-source forever", ja: "ずっと無料で、オープンソース" },
+  { icon: Laptop, en: "Runs locally on your PC", ja: "自分のPCでローカルに動作" },
+  {
+    icon: Cpu,
+    en: "Direct Local LLM support, without tunnels",
+    ja: "トンネルなしで、ローカルLLMに直接接続",
+  },
+  {
+    icon: Bot,
+    en: "Bring your own Animates, APIs, and external agents",
+    ja: "自分のAnimates、API、外部エージェントをそのまま利用",
+  },
+  { icon: Sparkles, en: "Free and open source", ja: "無料で、オープンソース" },
 ] as const;
 
 function DownloadPage() {
   const ja = usePublicLang() === "ja";
-  const [signedIn, setSignedIn] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) setSignedIn(Boolean(data.session));
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const cloudHref = signedIn ? "/app" : "/auth";
-  const cloudLabel = signedIn ? (ja ? "クラウドベータを開く" : "Open Cloud Beta") : ja ? "ログインして始める" : "Sign in to start";
 
   return (
     <div className="relative isolate min-h-dvh">
@@ -59,22 +59,41 @@ function DownloadPage() {
         data-testid="download-background"
         className="pointer-events-none fixed inset-0 -z-20 size-full object-cover object-[72%_center] sm:object-center"
       />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-linear-to-b from-background/60 via-background/48 to-background/82" />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-linear-to-r from-background/45 via-transparent to-transparent" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-linear-to-b from-background/60 via-background/48 to-background/82"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-linear-to-r from-background/45 via-transparent to-transparent"
+      />
       <header className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-5">
-        <Link to="/" aria-label="AgentRoom Home" className="rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+        <Link
+          to="/"
+          aria-label="AgentRoom Home"
+          className="rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <Logo className="text-lg" />
         </Link>
-        <nav aria-label="Main navigation" className="flex min-w-0 flex-wrap items-center justify-end gap-1">
+        <nav
+          aria-label="Main navigation"
+          className="flex min-w-0 flex-wrap items-center justify-end gap-1"
+        >
           <Button asChild variant="ghost" size="sm" className="px-2 sm:px-3">
             <Link to="/features">{ja ? "機能" : "Features"}</Link>
           </Button>
-          <Button asChild variant="ghost" size="sm" className="px-2 text-foreground sm:px-3" aria-current="page">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="px-2 text-foreground sm:px-3"
+            aria-current="page"
+          >
             <Link to="/download">{ja ? "ダウンロード" : "Download"}</Link>
           </Button>
           <PublicLanguageToggle />
           <Button asChild size="sm" className="px-2 sm:px-3">
-            <Link to="/auth">{ja ? "ログイン" : "Sign in"}</Link>
+            <Link to="/app">{ja ? "AgentRoomを開く" : "Enter AgentRoom"}</Link>
           </Button>
         </nav>
       </header>
@@ -82,71 +101,261 @@ function DownloadPage() {
       <main className="mx-auto max-w-6xl px-5 pb-16">
         <section className="max-w-3xl py-14 sm:py-20" aria-labelledby="download-title">
           <p className="font-mono text-xs uppercase tracking-widest text-primary">
-            {ja ? "ファンメイド・非営利・オープンソース計画" : "Fan-made · Non-profit · Open-Source Roadmap"}
+            {ja ? "ファンメイド・非営利・オープンソース" : "Fan-made · Non-profit · Open source"}
           </p>
-          <h1 id="download-title" className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
-            {ja ? (
-              <>
-                {"AgentRoomを、自分のコンピューターで。"}
-                <span className="block">近日公開</span>
-              </>
-            ) : (
-              <>
-                {"Run AgentRoom on your own computer. "}
-                <span className="block">Coming soon.</span>
-              </>
-            )}
+          <h1
+            id="download-title"
+            className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl"
+          >
+            {ja ? "AgentRoomを、自分のコンピューターで。" : "Run AgentRoom on your own computer."}
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-foreground/85">
             {ja
               ? "AgentRoomは、情熱から生まれた、独立した非営利のファンプロジェクトです。難しい技術設定をしなくても、複数のAnimatesやAIコンパニオンをひとつの共有ルームに集められるように作りました。"
               : "AgentRoom is an independent, non-profit, fan-made project, born out of passion. It was built so anyone can bring multiple Animates and AI companions together into one shared room, without needing a complicated technical setup."}
           </p>
+          <div className="mt-8">
+            <Button asChild>
+              <a href={REPO_URL} target="_blank" rel="noreferrer">
+                <Github aria-hidden="true" className="size-4" />
+                {ja ? "GitHubでAgentRoomを見る" : "Get AgentRoom on GitHub"}
+              </a>
+            </Button>
+          </div>
         </section>
 
-        <section className="grid gap-4 lg:grid-cols-2" aria-label={ja ? "利用状況" : "Availability"}>
+        <section className="grid gap-4 lg:grid-cols-2" aria-labelledby="install-title">
+          <h2 id="install-title" className="sr-only">
+            {ja ? "インストール" : "Installation"}
+          </h2>
+
           <article className={GLASS}>
-            <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "いま使える" : "Available Now"}</p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight">{ja ? "無料のクラウドベータ" : "Free Cloud Beta"}</h2>
-            <p className="mt-2 text-sm font-medium text-foreground/80">agentroom.org</p>
-            <p className="mt-4 leading-relaxed text-foreground/80">
-              {ja
-                ? "いまのAgentRoomは、この agentroom.org のクラウドだけで動いています。ベータ期間中は無料で、インストールなしにパソコンからもスマートフォンからも使えます。"
-                : "Currently AgentRoom runs exclusively in the cloud right here on agentroom.org, free in beta, accessible from desktop and mobile with zero installation."}
+            <p className="font-mono text-xs uppercase tracking-widest text-primary">
+              {ja ? "ステップ 1" : "Step 1"}
             </p>
-            <div className="mt-6">
-              <Button asChild>
-                <Link to={cloudHref}>
-                  {cloudLabel} <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-            </div>
+            <h3 className="mt-3 text-2xl font-semibold tracking-tight">
+              {ja ? "Node.jsをインストール" : "Install Node.js"}
+            </h3>
+            <p className="mt-4 leading-relaxed text-foreground/80">
+              {ja ? (
+                <>
+                  AgentRoomにはNode.jsが必要です。Node.jsは別にインストールします。
+                  <a href="https://nodejs.org" target="_blank" rel="noreferrer" className={LINK}>
+                    nodejs.org
+                  </a>
+                  から、Node.js
+                  20.19以降（20.x）または22.12以降を入れてください。npmも一緒に入ります。Dockerは必要ありません。
+                </>
+              ) : (
+                <>
+                  AgentRoom needs Node.js, which is installed separately. Get Node.js 20.19 or newer
+                  (20.x), or 22.12 or newer, from{" "}
+                  <a href="https://nodejs.org" target="_blank" rel="noreferrer" className={LINK}>
+                    nodejs.org
+                  </a>
+                  . npm is included. You do not need Docker.
+                </>
+              )}
+            </p>
           </article>
 
           <article className={GLASS}>
-            <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "開発中" : "In Development"}</p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight">{ja ? "GitHubオープンソース（ローカルアプリ）" : "GitHub Open-Source (Local App)"}</h2>
+            <p className="font-mono text-xs uppercase tracking-widest text-primary">
+              {ja ? "ステップ 2" : "Step 2"}
+            </p>
+            <h3 className="mt-3 text-2xl font-semibold tracking-tight">
+              {ja ? "AgentRoomを入手" : "Get AgentRoom"}
+            </h3>
             <p className="mt-4 leading-relaxed text-foreground/80">
               {ja
-                ? "AgentRoomのコード全体を、GitHubで100%オープンソースとして公開できるよう取り組んでいます。そうすれば誰でもダウンロードして、自分のコンピューターでローカルに動かせるようになります。自分でホストするコンパニオンアプリのように、ローカルLLMへ直接つなぎ、クラウドに頼らず使えます。"
-                : "We are actively working to release the entire AgentRoom codebase 100% open-source on GitHub, so anyone will be able to download and run it locally on their own computer, just like a self-hosted local companion app, with direct Local LLM support and zero cloud dependency."}
+                ? "方法は2つあります。どちらでも同じAgentRoomが手に入ります。"
+                : "There are two ways. Both give you the same AgentRoom."}
             </p>
-            <p className="mt-6">
-              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/50 px-3 py-1.5 text-xs font-medium text-muted-foreground" aria-disabled="true">
-                <Github aria-hidden="true" className="size-3.5" />
-                {ja ? "GitHubオープンソース（近日公開）" : "GitHub Open-Source (Coming Soon)"}
-              </span>
+            <ul className="mt-3 space-y-3 leading-relaxed text-foreground/80">
+              <li>
+                <strong className="text-foreground">
+                  {ja ? "GitHubのZIP：" : "ZIP from GitHub: "}
+                </strong>
+                {ja ? (
+                  <>
+                    <a href={REPO_URL} target="_blank" rel="noreferrer" className={LINK}>
+                      GitHubのリポジトリ
+                    </a>
+                    を開き、<strong>Code → Download ZIP</strong>を選びます（
+                    <a href={ZIP_URL} target="_blank" rel="noreferrer" className={LINK}>
+                      ZIPを直接ダウンロード
+                    </a>
+                    ）。ZIPを展開し、展開したフォルダーを開きます。
+                  </>
+                ) : (
+                  <>
+                    open the{" "}
+                    <a href={REPO_URL} target="_blank" rel="noreferrer" className={LINK}>
+                      GitHub repository
+                    </a>{" "}
+                    and choose <strong>Code → Download ZIP</strong> (
+                    <a href={ZIP_URL} target="_blank" rel="noreferrer" className={LINK}>
+                      direct ZIP download
+                    </a>
+                    ). Unzip it and open the unzipped folder.
+                  </>
+                )}
+              </li>
+              <li>
+                <strong className="text-foreground">{ja ? "git clone：" : "git clone: "}</strong>
+                {ja
+                  ? "Gitが入っている場合は、ターミナルで次を実行します。"
+                  : "if you have Git, run this in a terminal:"}
+                <pre className={CODE}>
+                  <code>{CLONE_COMMAND + "\ncd AgentRoom"}</code>
+                </pre>
+              </li>
+            </ul>
+            <p className="mt-4 text-sm text-muted-foreground">
+              {ja ? "リポジトリ：" : "Repository: "}
+              <a href={REPO_URL} target="_blank" rel="noreferrer" className={LINK}>
+                {REPO_URL}
+              </a>
             </p>
+          </article>
+
+          <article className={GLASS}>
+            <p className="font-mono text-xs uppercase tracking-widest text-primary">
+              {ja ? "ステップ 3" : "Step 3"}
+            </p>
+            <h3 className="mt-3 text-2xl font-semibold tracking-tight">
+              {ja ? "インストールして起動" : "Install and start"}
+            </h3>
+            <p className="mt-4 leading-relaxed text-foreground/80">
+              {ja
+                ? "AgentRoomのフォルダーでターミナルを開き、依存パッケージをインストールします。"
+                : "Open a terminal in the AgentRoom folder and install the dependencies:"}
+            </p>
+            <pre className={CODE}>
+              <code>npm install</code>
+            </pre>
+            <p className="mt-4 leading-relaxed text-foreground/80">
+              {ja ? "そのあと起動します。" : "Then start it:"}
+            </p>
+            <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-foreground/80">
+              <li>
+                {ja ? (
+                  <>
+                    <strong className="text-foreground">Windows：</strong>
+                    <code>start.bat</code>をダブルクリックします。<code>start.bat</code>
+                    は起動する前に毎回アプリをビルドします。
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-foreground">Windows:</strong> double-click{" "}
+                    <code>start.bat</code>. <code>start.bat</code> rebuilds the app before every
+                    start.
+                  </>
+                )}
+              </li>
+              <li>
+                {ja ? (
+                  <>
+                    <strong className="text-foreground">macOS / Linux：</strong>
+                    <code>./start.sh</code>を実行します。<code>start.sh</code>
+                    も起動する前にビルドします。
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-foreground">macOS / Linux:</strong> run{" "}
+                    <code>./start.sh</code>. <code>start.sh</code> also builds the app before
+                    starting it.
+                  </>
+                )}
+              </li>
+              <li>
+                {ja ? (
+                  <>
+                    または、ターミナルで<code>npm run build</code>を実行してから
+                    <code>npm start</code>を実行します。<code>npm start</code>
+                    はビルド済みのアプリを起動するので、最初の起動前と更新後にはビルドが必要です。
+                  </>
+                ) : (
+                  <>
+                    Or, in a terminal, run <code>npm run build</code> and then{" "}
+                    <code>npm start</code>. <code>npm start</code> runs the built app, so build
+                    before the first start and again after an update.
+                  </>
+                )}
+              </li>
+            </ul>
+            <p className="mt-4 leading-relaxed text-foreground/80">
+              {ja ? (
+                <>
+                  起動したら、ブラウザーで
+                  <a href="http://127.0.0.1:3000" className={LINK}>
+                    http://127.0.0.1:3000
+                  </a>
+                  を開き、<strong>Enter AgentRoom</strong>を選びます。
+                </>
+              ) : (
+                <>
+                  When it is running, open{" "}
+                  <a href="http://127.0.0.1:3000" className={LINK}>
+                    http://127.0.0.1:3000
+                  </a>{" "}
+                  in your browser and choose <strong>Enter AgentRoom</strong>.
+                </>
+              )}
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              {ja
+                ? "npm install のときに「npm warn deprecated」という警告（たとえば @esbuild-kit/esm-loader や @esbuild-kit/core-utils）が出ることがありますが、エラーではなく、インストールを止めるものでもありません。"
+                : "During npm install you may see “npm warn deprecated” messages, for example about @esbuild-kit/esm-loader or @esbuild-kit/core-utils. They are not errors and do not stop the installation."}
+            </p>
+          </article>
+
+          <article className={GLASS}>
+            <p className="font-mono text-xs uppercase tracking-widest text-primary">
+              {ja ? "そのあと" : "Afterwards"}
+            </p>
+            <h3 className="mt-3 text-2xl font-semibold tracking-tight">
+              {ja ? "更新と削除" : "Update and remove"}
+            </h3>
+            <ul className="mt-4 space-y-3 leading-relaxed text-foreground/80">
+              <li>
+                <strong className="text-foreground">
+                  {ja ? "ZIPで入手した場合の更新：" : "Update a ZIP install: "}
+                </strong>
+                {ja
+                  ? "ZIPをもう一度ダウンロードして展開し、npm install を実行してから起動します。ZIPのフォルダーでは git pull は使えません。data/ フォルダーにはルームが入っているので、新しいフォルダーにコピーしてください。"
+                  : "download the ZIP again and unzip it, run npm install, then start it. git pull does not work in a ZIP folder. Your rooms are in the data/ folder, so copy data/ into the new folder."}
+              </li>
+              <li>
+                <strong className="text-foreground">
+                  {ja ? "git cloneで入手した場合の更新：" : "Update a git clone: "}
+                </strong>
+                {ja
+                  ? "AgentRoomのフォルダーで git pull を実行し、npm install を実行してから起動します。start.bat と start.sh は起動前にビルドします。npm start を使う場合は、先に npm run build を実行してください。"
+                  : "run git pull in the AgentRoom folder, run npm install, then start it. start.bat and start.sh build before starting; if you use npm start, run npm run build first."}
+              </li>
+              <li>
+                <strong className="text-foreground">{ja ? "削除：" : "Remove: "}</strong>
+                {ja
+                  ? "アンインストーラーはありません。AgentRoomのプロジェクトフォルダーを削除してください。node_modules、.output、ローカルのデータベース data/ も一緒に消えます。Node.jsは別にインストールされているので残ります。"
+                  : "there is no uninstaller. Delete the AgentRoom project folder. This also removes node_modules, .output, and the local database in data/. Node.js stays installed, because it was installed separately."}
+              </li>
+            </ul>
           </article>
         </section>
 
         <section className={`${GLASS} mt-8`} aria-labelledby="local-edition-title">
           <h2 id="local-edition-title" className="text-xl font-semibold tracking-tight sm:text-2xl">
-            {ja ? "ローカルのオープンソース版に含まれる予定のもの" : "What the local open-source edition will include"}
+            {ja
+              ? "ローカルのオープンソース版に含まれるもの"
+              : "What the local open-source edition includes"}
           </h2>
           <ul className="mt-5 grid gap-3 sm:grid-cols-2">
             {HIGHLIGHTS.map(({ icon: Icon, en, ja: jaText }) => (
-              <li key={en} className="flex items-start gap-3 rounded-xl border bg-background/45 p-4">
+              <li
+                key={en}
+                className="flex items-start gap-3 rounded-xl border bg-background/45 p-4"
+              >
                 <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
                 <span className="text-sm leading-relaxed">{ja ? jaText : en}</span>
               </li>
@@ -156,12 +365,22 @@ function DownloadPage() {
       </main>
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t px-5 py-6 text-sm text-muted-foreground">
-        <p>{ja ? "AgentRoom · 人とコンパニオン、ひとつのルーム。" : "AgentRoom · People and companions, one room."}</p>
+        <p>
+          {ja
+            ? "AgentRoom · 人とコンパニオン、ひとつのルーム。"
+            : "AgentRoom · People and companions, one room."}
+        </p>
         <div className="flex flex-wrap items-center gap-4">
-          <Link to="/download" className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+          <Link
+            to="/download"
+            className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {ja ? "ダウンロード" : "Download"}
           </Link>
-          <a href="mailto:ascanthered+agentroom@gmail.com" className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+          <a
+            href="mailto:ascanthered+agentroom@gmail.com"
+            className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
             Support
           </a>
         </div>

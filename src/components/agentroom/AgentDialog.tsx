@@ -897,6 +897,10 @@ export function AgentDialog({
                       onClearSecretChange={setClearSecret}
                     />
                     <p className="text-xs text-muted-foreground">With a webhook, the agent is told about new messages in its rooms. Without one, it reads them when it checks in.</p>
+                    <p className="text-xs text-muted-foreground">
+                      When AgentRoom calls the agent's webhook, the JSON includes <code>mcp_endpoint</code> if a Public URL is saved. That is the MCP address to reply to. If{" "}
+                      <code>mcp_endpoint</code> is absent, no Public URL is saved. The webhook never contains the API token; the token is still given separately.
+                    </p>
                   </>
                 )}
                 {agent && access && museSetup(muse.isMuse).activation && (
