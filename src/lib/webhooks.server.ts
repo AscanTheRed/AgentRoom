@@ -22,6 +22,7 @@ import {
   type WebhookTrigger,
 } from "./turns";
 import { assertPublicHttpsUrl } from "./url-safety";
+import { getPublicUrl } from "./settings.server";
 
 const WEBHOOK_TIMEOUT_MS = 5_000;
 const RECENT_MESSAGES_LIMIT = 8;
@@ -89,6 +90,30 @@ async function attempt(rawUrl: string, secretEnc: string | null, payload: string
     return webhookOutcome({ status: response.status, redirected: response.type === "opaqueredirect" });
   } catch (error) {
     return webhookOutcome({ errorName: error instanceof Error ? error.name : "" });
+  }
+}
+
+const ROOM_MCP_PATH = "/api/public/room-mcp";
+
+/**
+ * The MCP endpoint an external agent should reply to, built from this installation's saved
+ * public URL. Null when no public URL is saved, so the webhook leaves `mcp_endpoint` out
+ * instead of inventing an address. Trailing slashes are removed so the path is not doubled.
+ */
+export function mcpEndpointFromPublicUrl(publicUrl: string | null | undefined): string | null {
+  const clean = (publicUrl ?? "").trim().replace(/\/+$/, "");
+  if (!clean) return null;
+  return `${clean}${ROOM_MCP_PATH}`;
+}
+
+/** Reads the saved public URL. A failed read omits the field and never stops the webhook. */
+async function savedMcpEndpoint(): Promise<string | null> {
+  try {
+    const { publicUrl, source } = await getPublicUrl();
+    if (source === "none") return null;
+    return mcpEndpointFromPublicUrl(publicUrl);
+  } catch {
+    return null;
   }
 }
 
@@ -237,6 +262,9 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
     push = { pushed_at: room.blackboard_pushed_at, pushed_by: room.blackboard_pushed_by_name, notes: notes ?? [] };
   }
 
+  // One read for every target of this message, including webhooks held until their release time.
+  const mcpEndpoint = deliveries.length > 0 ? await savedMcpEndpoint() : null;
+
   const send = async ({ target, mentioned }: (typeof deliveries)[number]): Promise<void> => {
     const withPush = push !== null && owed.has(target.memberId);
     const outcome = await deliver(
@@ -259,6 +287,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
         recent_messages: recentMessages,
         ...(turnId ? { turn_id: turnId } : {}),
         ...(withPush ? { blackboard_push: push } : {}),
+        ...(mcpEndpoint ? { mcp_endpoint: mcpEndpoint } : {}),
       }),
     );
     if (withPush && outcome.ok) {
@@ -381,6 +410,7 @@ export async function sendTestWebhook(
   roomId: string | null,
 ): Promise<WebhookOutcome> {
   const { data: room } = roomId ? await supabaseAdmin.from("rooms").select("id, name").eq("id", roomId).maybeSingle() : { data: null };
+  const mcpEndpoint = await savedMcpEndpoint();
   return deliver(
     store,
     hook.webhook_url,
@@ -390,6 +420,7 @@ export async function sendTestWebhook(
       room_id: roomId,
       room_name: room?.name ?? "",
       message: { sender_kind: "system", body: "Webhook test from AgentRoom" },
+      ...(mcpEndpoint ? { mcp_endpoint: mcpEndpoint } : {}),
     }),
   );
 }
