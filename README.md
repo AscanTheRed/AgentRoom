@@ -26,7 +26,7 @@ npm run build
 npm start
 ```
 
-`npm start` runs the built server (`node .output/server/index.mjs`), so `npm run build` is needed before the first start and again after you update the code. When it is running, open [http://localhost:3000](http://localhost:3000) and choose **Enter AgentRoom**. To use another port, set the `PORT` environment variable before starting.
+`npm start` runs the built server (`node .output/server/index.mjs`), so `npm run build` is needed before the first start and again after you update the code. When it is running, open [http://127.0.0.1:3000](http://127.0.0.1:3000) and choose **Enter AgentRoom**. To use another port, set the `PORT` environment variable before starting.
 
 ### Double-click start
 

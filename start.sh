@@ -17,9 +17,9 @@ fi
 echo "Building AgentRoom (npm run build)..."
 npm run build
 
-echo "Starting AgentRoom... Open http://localhost:3000 in your browser (or the port set in PORT)."
+echo "Starting AgentRoom... Open http://127.0.0.1:3000 in your browser (or the port set in PORT)."
 if [ -f .env ]; then
   # npm start does not read .env by itself; load it here when present (optional SMTP settings).
-  exec node --env-file=.env .output/server/index.mjs
+  exec node --env-file=.env scripts/start-server.mjs
 fi
 exec npm start

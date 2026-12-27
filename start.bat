@@ -19,10 +19,10 @@ echo Building AgentRoom ^(npm run build^)...
 call npm run build
 if errorlevel 1 goto :failed
 
-echo Starting AgentRoom... Open http://localhost:3000 in your browser ^(or the port set in PORT^).
+echo Starting AgentRoom... Open http://127.0.0.1:3000 in your browser ^(or the port set in PORT^).
 if exist ".env" (
   rem npm start does not read .env by itself; load it here when present ^(optional SMTP settings^).
-  node --env-file=.env .output\server\index.mjs
+  node --env-file=.env scripts\start-server.mjs
 ) else (
   call npm start
 )

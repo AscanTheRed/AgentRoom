@@ -33,6 +33,6 @@ export async function saveSecrets(agentId: string, secrets: AgentSecretData, oau
     data_enc: await encryptJson(secrets),
     oauth_state_hash: oauthStateHash,
     updated_at: new Date().toISOString(),
-  });
+  }, { onConflict: "agent_id" });
   if (error) throw new Error("Could not save agent credentials.");
 }
