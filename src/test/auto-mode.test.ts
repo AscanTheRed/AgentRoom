@@ -314,7 +314,8 @@ describe("shuffleCandidates", () => {
 
   it("tells the orchestrator to vary who speaks first from the shuffled list", () => {
     const { system } = buildAutoPrompt({ roomName: "Lab", candidates: all, messages: [] });
-    expect(system).toContain("The <agents> list is shuffled on every call: on greetings, check-ins and open room-wide prompts, vary who speaks first naturally so the same participant does not always open the round.");
+    expect(system).toContain("Choose the speakers and their order so that the conversation feels natural. The <agents> list is shuffled on every call: when the latest human message has no clear addressee, use the order of the shuffled <agents> list rather than the order those agents spoke earlier in the transcript, so the same participant does not always open the round.");
+    expect(system).not.toContain("in natural order");
   });
 });
 
@@ -364,8 +365,9 @@ describe("Room Orchestrator answer", () => {
     expect(system).toContain("You are the Room Orchestrator of a multi-agent group chat.");
     expect(system).toContain("Choose an ordered sequence of 1 or more agents who should reply next, one after another, with no duplicate names.");
     expect(system).toContain("Pick 1 agent when the human clearly addresses, replies to, or thanks one specific participant.");
-    expect(system).toContain("Pick 2-3 agents in natural order when the human addresses a subgroup or asks a question that naturally invites multiple perspectives.");
-    expect(system).toContain("Pick all (or most) agents in natural order on initial greetings, check-ins, or open room-wide questions.");
+    expect(system).toContain("Pick 2-3 agents when the human addresses a subgroup or asks a question that naturally invites multiple perspectives.");
+    expect(system).toContain("Pick all (or most) agents on initial greetings, check-ins, or open room-wide questions.");
+    expect(system).not.toContain("in natural order");
     expect(system).toContain("Involve everyone in the conversation over time");
     expect(system).toContain("favor participants with fewer recent messages (especially when the room has 0-5 messages) rather than always picking the first name in the list");
     expect(system).toContain("Never return an empty list for a human message: always pick at least 1 fitting agent.");
