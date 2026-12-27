@@ -85,7 +85,7 @@ async function registerClient(endpoint: string, redirectUri: string): Promise<{ 
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       client_name: "AgentRoom",
-      logo_uri: `${origin}/agentroom-logo.png`,
+      logo_uri: "https://agentroom.org/agentroom-logo.png",
       client_uri: origin,
       redirect_uris: [redirectUri],
       grant_types: ["authorization_code", "refresh_token"],
