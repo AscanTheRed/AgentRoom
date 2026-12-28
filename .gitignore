@@ -35,3 +35,7 @@ dist-ssr
 data/
 .env
 .env.*
+
+# Electron staged build and installers
+electron/staged-server/
+electron/dist-installers/

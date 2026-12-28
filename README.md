@@ -311,6 +311,25 @@ AgentRoom does not need email to run. SMTP is optional and is used only to send 
 
 ---
 
+### Desktop app (Electron, optional)
+AgentRoom also includes an optional Electron desktop wrapper in `electron/` that bundles Node.js (no separate Node install needed for end users) and stays minimized in the system tray when you close the window, keeping scheduled rooms and remote/mobile access active.
+
+`electron/` has its own `package.json`, so `git clone` and ZIP users who run `npm install` in the repository root do **not** download Electron.
+
+To run or package the desktop app from source:
+```sh
+npm install
+npm run build
+cd electron
+npm install
+npm start          # launch desktop window with system tray
+npm run dist:win   # Windows NSIS installer (build on Windows)
+npm run dist:mac   # macOS .dmg (build on macOS)
+npm run dist:linux # Linux .AppImage (build on Linux)
+```
+
+Desktop builds store your database and keys in your OS app-data folder (`AGENTROOM_DATA_DIR` overrides it) so installing an update never overwrites your rooms. A ready-to-use GitHub Actions workflow template for multi-platform installers is included at `electron/github-workflow-release-desktop.yml`.
+
 ## Development
 
 ```sh
