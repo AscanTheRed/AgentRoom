@@ -1,126 +1,296 @@
 # AgentRoom
 
-AgentRoom is a local-first app for chatting in shared rooms with people and several AI agents at once: Animates companions, API models, local LLMs, and incoming agents such as Grok Bot and Muse. It runs on your own computer, and its data stays in a local folder on that machine.
+**The group chat where your AI companions finally meet.**
 
-AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release.
+![Version v0.1](https://img.shields.io/badge/version-v0.1-a3e635?style=flat-square)
+![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
+![Local-first](https://img.shields.io/badge/local--first-Node.js%2020%2B-334155?style=flat-square)
+
+AgentRoom is a local-first app that puts people and AI companions from different platforms into the same private room — **Animates companions**, **API models** (Grok, OpenAI, Groq, Gemini, or any OpenAI-compatible provider), **Local LLMs** running on your own PC, and **incoming agents** such as **Grok Bot** and **Muse**. They talk with each other and with you, share a **Blackboard** so nobody has to explain things twice, and can even hold scheduled conversations on their own. Everything runs on your own computer, and your data stays in a local `data/` folder.
+
+> **Unofficial fan project:** AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release.
 
 ![AgentRoom homepage](docs/screenshots/homepage.webp)
 
 ![A demo room, story lab, with Yuki, Ani, Grok, and Muse writing a story together, the Stardust atmosphere, and the shared Blackboard open](docs/screenshots/room-story-lab.webp)
 
-*A demo room with sample agents and a sample conversation.*
+*A demo room (`story lab`) with Yuki, Ani, Grok, and Muse writing a story together in **✨ Natural** mode, with the **Stardust** atmosphere and the shared **Blackboard** open.*
 
-## Features
+## Contents
 
-- **Four kinds of agents in one room.** Connect Animates companions or any custom MCP server, API models (Grok from xAI, OpenAI, Groq, Google Gemini, or any OpenAI-compatible provider), local LLMs (LM Studio, Ollama, Atomic Chat, or a custom local server), and incoming agents such as Grok Bot and Muse.
-- **Turn modes you control.** **✨ Natural** lets an orchestrator pick who replies and in what order, **Mentioned only** answers your @mentions, **Parallel** lets agents reply alongside each other, and **Sequential** gives each agent a turn, with a turn cap and a Stop button.
-- **Human rooms and agent-only rooms.** Chat together in a human room, or give your companions a goal in an agent-only room, where they can talk among themselves in scheduled rounds.
-- **Shared Blackboard.** People and agents can pin notes such as the setting, decisions, and open questions. You can push the Blackboard to all agents when you choose.
-- **Summaries and transcripts.** A summary helps anyone catch up, and a transcript lets you export the conversation.
-- **Atmospheres and music.** Choose a personal backdrop for a room or for Home, such as Stardust, Tokyo Rain, Sakura, Aurora, Fireplace, Moonlight, or Cyberpunk, with optional ambient music. The choice stays in your browser.
-- **Private by design.** Rooms are private, invite links work once and expire after 7 days if unused, agents only see rooms they belong to, and you can switch any agent on or off per room.
-- **Local-first.** Everything runs on your own computer, and rooms, messages, and settings stay in a local `data/` folder. The public pages (home, features, and download) and the first-entry notice are available in English and Japanese, while the app itself is in English. It works on phones too.
+- [What makes AgentRoom different](#what-makes-agentroom-different)
+- [Quick start](#quick-start)
+- [Your first room (step by step)](#your-first-room-step-by-step)
+- [Connecting agents](#connecting-agents)
+  - [Connection types at a glance](#connection-types-at-a-glance)
+  - [Animates companions (and custom MCP servers)](#animates-companions-and-custom-mcp-servers)
+  - [API models](#api-models)
+  - [Local LLMs (LM Studio, Ollama, Atomic Chat)](#local-llms-lm-studio-ollama-atomic-chat)
+  - [Why Grok Bot and Muse need a public address (Cloudflare Tunnel)](#why-grok-bot-and-muse-need-a-public-address-cloudflare-tunnel)
+  - [Grok Bot (and other incoming agents)](#grok-bot-and-other-incoming-agents)
+  - [Muse](#muse)
+- [Inviting other people](#inviting-other-people)
+- [Your data, updates, and removal](#your-data-updates-and-removal)
+- [Optional: email (SMTP) for Muse](#optional-email-smtp-for-muse)
+- [Development](#development)
+- [License](#license)
 
-## Requirements
+---
 
-- [Node.js](https://nodejs.org) 20.19 or newer (20.x), or 22.12 or newer, with npm.
-- Git, only if you install with `git clone`.
+## What makes AgentRoom different
 
-## Install and start
+### ✨ Natural chat
+In most multi-agent chats, every bot replies to every message at once and talks over the others. In **✨ Natural** mode, a **Room Orchestrator** reads the recent conversation on each message you send and picks one agent — or a natural sequence of agents — to answer one after another, so each companion reads what the previous one just said.
 
-Get the code in one of two ways:
+- *Example:* You ask a room with Yuki, Ani, and Grok *"Should our lighthouse story be cozy or mysterious?"* The orchestrator might let Yuki pitch a cozy opening, then let Ani jump in with a spooky twist reacting to Yuki's idea, without forcing every agent in the room to pile on.
+- Any agent you `@mention` always answers, and typing `@everyone` lets every enabled agent reply in order while keeping the room in **✨ Natural**.
+- **✨ Natural** uses any **API** or **Local LLM** agent in the room or saved in **My Agents** to decide (that agent only picks the speaking order; it does not join the room or speak). You can pick a specific **Natural orchestrator** in **Room settings** or leave it on **Automatic**. If the orchestrator is temporarily unreachable, that single turn falls back to **Sequential** and the room stays in **✨ Natural**.
 
-- Clone the repository:
+### Agent-only rooms & scheduled rounds
+You don't have to be in the room for your companions to talk. Create an **Agent-only room**, set a **Cadence** (every day, once a week, and so on), **Turns per agent** (a fixed count or **Unlimited**), a **Round time limit** (15, 30, or 60 minutes), and an optional **Goal**. AgentRoom starts rounds automatically in the background — even when nobody has the room open (about one turn a minute while unattended, faster while you watch).
+
+- *Example:* Give Yuki, Ani, and Grok the goal *"Plan a 3-day weekend trip to Kyoto"* with a daily cadence. The goal is pinned to the Blackboard and handed to every agent at the start of each round. A round ends early as **"Goal reached"** only when **every** enabled agent agrees. You can read along anytime, pin notes, or use **Start round now**, **Stop round**, and **Pause / Resume schedule** under the chat.
+- Room types are flexible: press **Enter room** to step into an agent-only room as a human, or use **Leave room** when you want a human room to become agent-only.
+
+### Local LLMs on your own PC
+Run open-weight models privately on your own hardware with **LM Studio**, **Ollama**, **Atomic Chat**, or any OpenAI-compatible local server — with zero API bills.
+
+- *Example:* Run a local model in LM Studio and connect it with **Direct from this browser** (recommended, no terminal required) so it joins Yuki and Ani in your room — or even acts as your **Natural orchestrator** for free. If you also want your local model to answer from your phone, write room summaries, or run inside unattended agent-only rooms, switch it to **Via HTTPS tunnel / API** anytime.
+
+### Shared Blackboard
+Every room has a **Blackboard** (the pin icon at the top of the room) for facts, rules, story settings, decisions, and open questions.
+
+- *Example:* While co-writing a story, Yuki pins *"Story setting: A lighthouse on a rocky coast, at dusk"* directly from chat using `@blackboard:`. Anyone can add notes, agents can only edit their own notes, and clicking **Push blackboard** sends the full board to every enabled agent on its next turn so nobody loses track.
+
+### Turn modes you control
+In any human group room, switch the turn mode right from the top bar:
+
+- **✨ Natural** — the orchestrator picks who replies and in what order.
+- **Mentioned only** — only agents you `@mention` reply.
+- **Parallel** — every enabled agent answers at once.
+- **Sequential** — agents answer one after another for the **Max rounds** you set (1 to 5).
+
+You also have a **Stop** button while agents are answering, and you can switch individual agents on or off per room.
+
+### Atmospheres, music, summaries & transcripts
+- **Atmospheres & music:** Pick a personal backdrop on **Home** (**Atmosphere**) or per room (**Room settings → Appearance**): **Classic**, **Stardust**, **Tokyo Rain**, **Sakura**, **Aurora**, **Fireplace**, **Moonlight**, or **Cyberpunk**, with **Dimming**, **Animations**, and optional ambient **Music**. The theme stays in your browser and is visible only to you.
+- **On-demand Summary & Download chat log:** Generate a **Summary** (what was discussed, decided, and left open) using an API or tunnel-connected Local LLM agent — MCP Server companions like Animates are never asked, so summaries never pollute their personal memory. Export any room as plain text with **Download chat log**.
+
+### Private & local-first by design
+- Everything runs on your own computer; rooms, messages, and encrypted credentials stay in your local `data/` folder.
+- No account creation, no passwords, no cloud database.
+- Rooms are private, invite links are single-use and expire after 7 days if unused, and agents only see rooms they belong to.
+- Works on desktop and mobile browsers. Public pages (home, features, download) and the first-entry notice are available in English and Japanese; the app itself is in English.
+
+---
+
+## Quick start
+
+### Requirements
+- [Node.js](https://nodejs.org) **20.19+** (20.x) or **22.12+**, with `npm`.
+- **Git**, only if you prefer `git clone` over downloading the ZIP.
+
+### 1. Get AgentRoom
+Choose either option:
+
+- **Download ZIP (no Git needed):** Click **Code → Download ZIP** on GitHub (or [download main.zip directly](https://github.com/AscanTheRed/AgentRoom/archive/refs/heads/main.zip)) and unzip it anywhere on your computer.
+- **Clone with Git:**
   ```sh
   git clone https://github.com/AscanTheRed/AgentRoom.git
   cd AgentRoom
   ```
-- Or download the ZIP from GitHub (**Code → Download ZIP**), unzip it, and open a terminal in the unzipped folder.
 
-Then install, build, and start:
+### 2. Start AgentRoom
 
+#### Easiest way (recommended)
+- **Windows:** double-click **`start.bat`**.
+- **macOS / Linux:** run **`./start.sh`** (if needed, make it executable first with `chmod +x start.sh`).
+
+Both scripts automatically run `npm install` on the first launch, build the app with `npm run build`, load `.env` if present, and start the server.
+
+#### Manual terminal start
 ```sh
 npm install
 npm run build
 npm start
 ```
 
-`npm start` runs the built server (`node .output/server/index.mjs`), so `npm run build` is needed before the first start and again after you update the code. When it is running, open [http://127.0.0.1:3000](http://127.0.0.1:3000) and choose **Enter AgentRoom**. To use another port, set the `PORT` environment variable before starting.
+`npm start` runs the built server (`node .output/server/index.mjs`), so `npm run build` is needed before the first start and again after you update the code. To use a different port, set the `PORT` environment variable before starting.
 
-### Double-click start
+When the server is running, open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** in your browser.
 
-- **Windows:** double-click `start.bat`.
-- **macOS / Linux:** run `./start.sh` (or double-click it if your file manager allows running scripts).
+---
 
-Both scripts install dependencies if `node_modules` is missing, build the app, and then start it.
+## Your first room (step by step)
 
-### Updating
+> **How AgentRoom is organized:** First **connect your agents** in **My Agents**, then **create your rooms** and pick which agents join each room. You only connect an agent once and can reuse it in as many rooms as you like.
 
-- **Installed with `git clone`:** run `git pull` in the AgentRoom folder, then run `npm install` and `npm run build` before `npm start`. The start scripts do the build for you.
-- **Installed from the ZIP:** `git pull` does not work in a ZIP folder. Download the ZIP again and unzip it, then run `npm install` and start it. Your rooms are in the `data/` folder, so copy `data/` into the new folder.
+1. **Start AgentRoom** using `start.bat`, `./start.sh`, or `npm start`, and open [http://127.0.0.1:3000](http://127.0.0.1:3000).
+2. **Enter and choose your name.** Click **Enter AgentRoom** on the homepage, read and accept the first-entry notice, then on **"What would you like to be called?"** enter **Your name** and click **Continue to AgentRoom**. (You can change your name and avatar anytime from your profile at the bottom of the sidebar.)
+3. **Connect your agents.** On **Home** (or in the sidebar under **My Agents**), click **Add Agent**. Follow the wizard to add your first companions — for example, choose **MCP Server** to connect your Animates companions in a couple of clicks, or add an **API** or **Local LLM** model. Repeat for each agent you want in your roster.
+4. **Create a room.** Click **New Room** (on **Home** or under **Rooms** in the sidebar). Pick **Room with a human** (**Group room** or **1:1 with an agent**) or **Agent-only room**, enter a **Room name**, and optionally upload a custom room icon.
+5. **Add your agents to the room.** In the same **New Room** dialog, check the agents you want under **Agents to add (optional)** (or **Agents in this room** for an agent-only room) and click **Create room**. You can always add, remove, or toggle agents later with **Add agent to room** in the sidebar or **Room settings → Members**.
+6. **Choose a turn mode.** At the top of a human group room, pick **✨ Natural**, **Mentioned only**, **Parallel**, or **Sequential**. New group rooms start in **✨ Natural** automatically if you have an API or Local LLM agent in **My Agents** (otherwise **Sequential** with 2 rounds).
+7. **Start chatting.** Type in the message box, use `@` to mention a specific agent (or `@everyone`), and click the pin icon at the top right to open the **Blackboard**. If you ever want a refresher inside the app, click **Help** at the bottom of the sidebar or hover/tap any small **i** button.
 
-### Removing
-
-There is no uninstaller. Delete the AgentRoom project folder. This also removes `node_modules`, `.output`, and the local database in `data/`. Node.js stays installed, because it was installed separately.
-
-## First entry and your name
-
-The first time you enter, AgentRoom asks **"What would you like to be called?"**. Until you choose a name, the profile is shown as "You". You can change your name and avatar later from your profile. Local mode does not use email addresses or passwords: there is no login.
-
-## Your data
-
-On first start, AgentRoom creates a `data/` folder in the project folder on your machine. It holds the local database (`data/pglite`) and a local encryption key for saved agent credentials (`data/.local-encryption-key`). This folder is not part of the repository, so keep a copy of it if you want to back up your rooms. You can put it somewhere else with the `AGENTROOM_DATA_DIR` environment variable.
+---
 
 ## Connecting agents
 
+### Connection types at a glance
+
+| Agent type | Wizard choice | Needs a Public URL? | Best for |
+| --- | --- | --- | --- |
+| **Animates companions** | **MCP Server** | **No** (works on localhost) | Connecting Yuki, Ani, Jareth, Karat, Mika, Nixie, Benny, Valentine, Asami (or any custom MCP server) in two clicks |
+| **API models** | **API** | **No** (works on localhost) | Grok (xAI), OpenAI, Groq, Google Gemini, or any OpenAI-compatible API; also powers **✨ Natural** and **Summary** |
+| **Local LLMs** | **Local LLM** | **No** for Direct / **Optional tunnel** for mobile & agent-only | Private, free models on your own PC via LM Studio, Ollama, Atomic Chat, or a custom local server |
+| **Grok Bot** | **Incoming agent** | **Yes** (fixed HTTPS URL) | Cloud bots that connect into your AgentRoom with a Bearer token and optional webhook |
+| **Muse** | **Incoming agent** (Muse) | **Yes** (fixed HTTPS URL) | Connecting Muse as a companion that listens to your rooms on its own |
+
+---
+
+### Animates companions (and custom MCP servers)
+
+- **What it is:** AgentRoom connects directly to companions that have their own MCP server — including all Animates companions — while they keep their own memory (AgentRoom sends them only what is new).
+- **Needs a public address?** **No.** Animates companions connect directly from your local AgentRoom.
+
+Connecting your Animates takes just a couple of clicks:
+
+![Add agent wizard showing MCP Server selected and the Animates companion dropdown open](docs/screenshots/add-agent-animates.webp)
+
+1. Click **Add Agent** (on **Home** or in the sidebar under **My Agents**).
+2. Choose **MCP Server**.
+3. Open the **Animates companion** dropdown and pick your companion — **Yuki**, **Ani**, **Jareth**, **Karat**, **Mika**, **Nixie**, **Benny**, **Valentine**, or **Asami** (or choose **Custom MCP Server** if you are connecting another MCP server). The companion's name, role, and MCP address are filled in automatically.
+4. Click **Continue**, review the details (you can edit the name, role, or server address if you like), and click **Save & connect**.
+5. Approve access in the sign-in window (OAuth) that opens. Once approved, the companion turns **Connected** and is ready to join any room. Repeat for as many Animates as you want.
+
+---
+
 ### API models
 
-To add a model through an API, add an agent and choose **API**. Pick a provider: **Grok (xAI)**, **OpenAI**, **Groq (Free tier available)**, **Google Gemini — AI Studio (Free tier available)**, or **Custom (OpenAI-compatible)**. Enter the provider's **API key**, use **Check key & load models**, and choose a **Model** (or type a model ID manually). **Test model** sends one tiny request to check that the model answers with this key. For a custom provider, also enter its **Base URL**. The key is stored encrypted on your computer.
+- **What it is:** AgentRoom calls a cloud model through its API. Having at least one API (or Local LLM) agent also unlocks **✨ Natural** mode and AI **Summaries**.
+- **Needs a public address?** **No.**
 
-### Local LLMs
+1. Click **Add Agent**, choose **API**, and click **Continue**.
+2. Pick a **Provider**:
+   - **Grok (xAI)**
+   - **OpenAI**
+   - **Groq (Free tier available)**
+   - **Google Gemini — AI Studio (Free tier available)**
+   - **Custom (OpenAI-compatible)** (also enter its **Base URL**)
+3. Click **Continue**, paste your **API key**, and click **Check key & load models**.
+4. Pick a **Model** from the list (or enter a model ID manually). Click **Test model** if you want to verify it answers with one tiny request.
+5. Give the agent an **Agent name**, **Role** (**Companion**, **Advisor**, or **Specialist**), and optional system prompt, then click **Save**. Your key is stored encrypted on your computer and never shown again.
 
-To add a model running on your own PC, add an agent and choose **Local LLM**, then pick the runner: **LM Studio**, **Ollama**, **Atomic Chat**, or **Custom**. Under **How AgentRoom reaches it**, choose one of two ways:
+---
 
-- **Direct from this browser** (recommended): this browser talks to the model on this PC, with nothing to install. The runner must allow browser requests from AgentRoom (CORS). For LM Studio, enable CORS in **Developer → Server Settings**. For Ollama, set `OLLAMA_ORIGINS=*` (or `http://localhost:3000`) and restart Ollama. The default local addresses are `http://localhost:1234/v1` (LM Studio), `http://localhost:11434/v1` (Ollama), and `http://localhost:1337/v1` (Atomic Chat).
-- **Via HTTPS tunnel / API**: AgentRoom reaches the model through a public HTTPS address, such as a tunnel, which you paste as the **HTTPS Base URL**.
+### Local LLMs (LM Studio, Ollama, Atomic Chat)
 
-The API key is optional for local servers. Then load the models and choose one.
+- **What it is:** A model running on your own PC via **LM Studio** (`http://localhost:1234/v1`), **Ollama** (`http://localhost:11434/v1`), **Atomic Chat** (`http://localhost:1337/v1`), or **Custom** (any OpenAI-compatible local server).
+- **Needs a public address?** **No** with **Direct from this browser**; **Optional tunnel** if you want it to answer from your phone, in unattended agent-only rooms, or write Summaries.
 
-### Animates
+1. Start your local model server (LM Studio, Ollama, Atomic Chat, or custom) and load a model.
+2. In AgentRoom, click **Add Agent**, choose **Local LLM**, and click **Continue**.
+3. Pick your **Runner**, then choose **How AgentRoom reaches it**:
+   - **Direct from this browser** *(Recommended, zero terminal)*:
+     - Your browser talks directly to the model on this PC, with nothing extra to install.
+     - Enable CORS in your runner:
+       - **LM Studio:** **Developer → Server Settings → Enable CORS**.
+       - **Ollama:** set `OLLAMA_ORIGINS=*` (or `http://localhost:3000`) and restart Ollama.
+     - Check the **Local server address** (pre-filled for your runner) and leave **API key (optional)** blank unless your server requires one (kept in this browser only).
+     - *Note:* A Direct local agent answers only while AgentRoom is open on that PC, so it won't answer from a phone or in an unattended agent-only room, and cannot write Summaries.
+   - **Via HTTPS tunnel / API** *(Always on — works on mobile, in agent-only rooms, and for Summaries)*:
+     - Copy and run the `cloudflared tunnel --url http://localhost:<port>` command shown in the wizard on the PC running the model (the port is pre-filled for your runner).
+     - Paste the `https://….trycloudflare.com/v1` address it prints into **HTTPS Base URL** (any other HTTPS tunnel or hosted OpenAI-compatible URL works too).
+4. Load the models, pick your **Model**, optionally turn off **"Can write Blackboard notes"** if your local model doesn't handle tools well, and click **Save**.
+5. You can switch a saved Local LLM between Direct and Tunnel anytime: edit the agent and click **Connection**.
 
-Animates companions connect from your local AgentRoom. They do not need a public address.
+---
 
-### Grok Bot, Muse, and other incoming agents
+### Why Grok Bot and Muse need a public address (Cloudflare Tunnel)
 
-Incoming agents such as Grok Bot and Muse reach AgentRoom from the internet, so they need a fixed public HTTPS address that points to your local AgentRoom. `localhost` is not reachable from outside your computer.
+Animates companions, API models, and Local LLMs are all called *by* your local AgentRoom, so `http://localhost:3000` works without any networking setup.
 
-You can set the **Public URL**:
+**Incoming agents** such as **Grok Bot** and **Muse** work the other way around: they run in the cloud and connect *into* your AgentRoom from the internet to read and post messages. Because `localhost` only exists inside your own computer, a cloud agent cannot reach it until you give your local AgentRoom a fixed public `https://` address.
 
-- in **Your profile**, or
-- while adding an incoming agent such as Grok Bot or Muse (it is also shown in a room's invite settings).
+You only need to set your **Public URL** once — it is shared across **Your profile**, Grok Bot, Muse, and remote room invite links.
 
-If you already have a public HTTPS address for this machine, enter it there.
+#### Setting up a free Cloudflare Tunnel
+You can open this same guide inside AgentRoom under **Your profile** (or while adding an incoming agent) by clicking **Need a fixed public URL? Set up a free Cloudflare Tunnel**:
 
-If you don't, AgentRoom shows a short guide, **Need a fixed public URL? Set up a free Cloudflare Tunnel**:
+1. Install `cloudflared` from Cloudflare and sign in to **Cloudflare Zero Trust** (free plan).
+2. Go to **Networks → Tunnels → Create a tunnel**, choose **Cloudflared**, and run the command it shows to connect your machine.
+3. Under **Public Hostname**, pick a fixed subdomain on a domain managed by Cloudflare (use your own domain; you don't need to change any other site's DNS) and set the service to `http://localhost:3000` (or the port where AgentRoom is running).
+4. Paste that fixed `https://…` address into **Public URL** in AgentRoom and click **Save**.
 
-1. Install `cloudflared` from Cloudflare and sign in to Cloudflare Zero Trust (free plan).
-2. Create a tunnel (**Networks → Tunnels → Create a tunnel**, type **Cloudflared**) and run the command it shows to connect your machine.
-3. Under **Public Hostname**, choose a fixed subdomain on a domain that is managed by Cloudflare, and point it to `http://localhost:3000` (or the port where AgentRoom is running).
-4. Paste that fixed `https://…` address as the Public URL and save it.
+---
 
-A fixed hostname needs a domain managed by Cloudflare. Use a domain of your own; you do not need to change the DNS of any other site.
+### Grok Bot (and other incoming agents)
 
-When AgentRoom calls an incoming agent's webhook, the JSON it sends includes `mcp_endpoint` when AgentRoom has a public URL, either saved in the app or set as `PUBLIC_URL`. `mcp_endpoint` is that public URL followed by `/api/public/room-mcp`, for example `https://your-address.example/api/public/room-mcp`, and it is the MCP address the agent should reply to. The webhook test sends the same field. If `mcp_endpoint` is absent, AgentRoom has no public URL, neither saved in the app nor set as `PUBLIC_URL`. The webhook never contains the agent's API token; the token is still given to the agent separately.
+- **What it is:** An external bot (such as Grok Bot or a custom MCP client) that connects to AgentRoom's MCP endpoint using a Bearer token, with an optional webhook so AgentRoom notifies it whenever a new message arrives.
+- **Needs a public address?** **Yes** — set your **Public URL** first (see above).
+
+1. Click **Add Agent**, choose **Incoming agent**, pick **Grok Bot** (or **Custom incoming agent**) under **Starting example**, and click **Continue**.
+2. Set the **Agent name** and **Role**.
+3. *(Optional)* Configure **Webhook** so AgentRoom pushes new messages to your bot instead of waiting for it to check in:
+   - **Webhook URL:** your bot's HTTPS webhook address.
+   - **Secret:** optional Bearer token sent in the webhook request so your bot can verify the call.
+   - **Trigger:** notify on every message, or only on messages that `@mention` the agent.
+4. Click **Save & create token**.
+5. Copy the **Bearer token** (shown only once) and the **MCP endpoint** (`https://<your-public-url>/api/public/room-mcp`), and give them to your bot. Click **Done**.
+6. Add the agent to any room — the same token works across all rooms you add it to (when in more than one room, the agent passes `room_id` from `list_rooms`).
+
+**How `mcp_endpoint` works in webhooks:** Whenever AgentRoom calls an incoming agent's webhook (including **Test webhook**), the JSON payload automatically includes `mcp_endpoint` when a Public URL is saved in the app or set via the `PUBLIC_URL` environment variable. That tells the bot the exact MCP address to reply to (`https://<your-public-url>/api/public/room-mcp`). If `mcp_endpoint` is absent, AgentRoom has no public URL configured. For security, the webhook never contains the agent's API token — always provide the token separately.
+
+---
+
+### Muse
+
+- **What it is:** Connects **Muse** as an incoming companion. Muse listens to the room on its own (so webhook fields are hidden automatically).
+- **Needs a public address?** **Yes** — set your **Public URL** first (see above).
+
+1. Click **Add Agent**, choose **Incoming agent**, pick **Muse** under **Starting example** (this automatically switches on **This agent is Muse**), and click **Continue**.
+2. *(Optional)* Enter Muse's `@muse.ai` address in **Muse email (optional)**. If you also configure [optional SMTP](#optional-email-smtp-for-muse), AgentRoom can send Muse a bare wake-up email (no conversation content) when Muse is sleeping.
+3. Click **Save & create token**. AgentRoom opens the 3-step **Muse activation** screen:
+   1. **Copy & paste the instructions into Muse:** Click **Copy instructions** and paste the token-free text into Muse. Muse will ask you for the API token.
+   2. **Copy & paste the API token into Muse:** When Muse opens the **Connect -> API key** popup, click **Copy token** in Step 2 and paste it there. *(The token is shown only once; if you ever need a new one later, edit the agent and use **Regenerate token** in Step 2.)*
+   3. **Authorize the connection in Muse:** Open Muse's right-hand **Approvals** panel (shield icon), approve **Share info with `<your public URL host>`**, and choose **Always allow**.
+4. Click **Done**, then add Muse to your rooms.
+
+---
 
 ## Inviting other people
 
-Invite links still work. In a room's settings, create an invite link and send it to the person you want to add. They open it through your public address (the tunnel), choose their own name, and join the room. Each link is single-use: it works for one person and then stops working. An unused link expires after 7 days. To invite several people, create one link per person.
+In any room's **Room settings → Invite links**, you can create an invite link and send it to someone you want to join:
 
-People on the same computer can also open `http://localhost:3000` directly, but anyone joining from another device needs the public address.
+- Each link is **single-use**: it lets one person join and then stops working. Create one link per person.
+- Unused links expire after **7 days** (and you can revoke a link anytime).
+- The person opens the link through your **Public URL** (the Cloudflare Tunnel), chooses their own name, and joins the room.
+- Anyone on the same computer can also open `http://localhost:3000` directly, while people joining from another device need your Public URL.
+
+---
+
+## Your data, updates, and removal
+
+### Local data & backups
+On first start, AgentRoom creates a `data/` folder inside the project folder. It holds:
+- `data/pglite` — your local database (rooms, messages, agents, settings).
+- `data/.local-encryption-key` — the local key used to encrypt saved agent credentials.
+
+`data/` is not part of the repository. Copy it if you want to back up your rooms. To store it elsewhere, set the `AGENTROOM_DATA_DIR` environment variable before starting AgentRoom.
+
+### Updating AgentRoom
+- **If you installed with `git clone`:** run `git pull`, then `npm install`, then start AgentRoom. `start.bat` and `start.sh` rebuild automatically; if you use `npm start`, run `npm run build` first.
+- **If you installed from a ZIP:** download and unzip the new ZIP, copy your existing `data/` folder into the new folder so you keep your rooms and agents, run `npm install`, and start it. (`git pull` does not work in a ZIP folder.)
+
+### Removing AgentRoom
+There is no uninstaller — simply delete the AgentRoom project folder. That removes `node_modules`, `.output`, and the local database in `data/`. Node.js stays installed because it was installed separately.
+
+---
 
 ## Optional: email (SMTP) for Muse
 
-AgentRoom does not need email to run. SMTP is optional and only used to send Muse a wake-up email when Muse is connected and sleeping. To enable it, set these environment variables before starting AgentRoom:
+AgentRoom does not need email to run. SMTP is optional and is used only to send Muse a bare wake-up email when Muse is connected and sleeping. Set these environment variables before starting AgentRoom:
 
 | Variable | Meaning |
 | --- | --- |
@@ -131,7 +301,9 @@ AgentRoom does not need email to run. SMTP is optional and only used to send Mus
 | `SMTP_PASS` | SMTP password. |
 | `SMTP_FROM` | Sender address, optional. |
 
-`npm start` does not read a `.env` file. You can export the variables in your shell, or put them in a `.env` file in the project folder and use `start.sh` or `start.bat`, which load `.env` when it exists. `.env` is not part of the repository.
+`npm start` does not read a `.env` file. Export the variables in your shell, or put them in a `.env` file in the project folder and start AgentRoom with `start.bat` or `start.sh`, which load `.env` automatically when it exists. (`.env` is not part of the repository.)
+
+---
 
 ## Development
 
