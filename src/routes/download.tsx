@@ -269,15 +269,15 @@ function DownloadPage() {
             <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-foreground/80">
               <li>
                 <strong className="text-foreground">Windows:</strong>{" "}
-                <code className="break-all">AgentRoom-Setup-*.exe</code>
+                <code className="whitespace-nowrap">AgentRoom-Setup-*.exe</code>
               </li>
               <li>
                 <strong className="text-foreground">macOS:</strong>{" "}
-                <code className="break-all">AgentRoom-*.dmg</code>
+                <code className="whitespace-nowrap">AgentRoom-*.dmg</code>
               </li>
               <li>
                 <strong className="text-foreground">Linux:</strong>{" "}
-                <code className="break-all">AgentRoom-*.AppImage</code>
+                <code className="whitespace-nowrap">AgentRoom-*.AppImage</code>
               </li>
             </ul>
             <div className="mt-5 flex flex-wrap gap-3">
