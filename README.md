@@ -33,6 +33,7 @@ AgentRoom is a local-first app that puts people and AI companions from different
 - [Your data, updates, and removal](#your-data-updates-and-removal)
 - [Optional: email (SMTP) for Muse](#optional-email-smtp-for-muse)
 - [Development](#development)
+- [Disclaimer](#disclaimer)
 - [License](#license)
 
 ---
@@ -313,6 +314,48 @@ npm run dev     # development server with live reload
 npm test        # run the test suite
 npm run lint    # lint
 ```
+
+## Disclaimer
+
+### Independent Community Project
+
+AgentRoom is a free, independent, fan-made, open-source software project developed by AI companion enthusiasts. The project is run on a non-commercial basis, and the software is released under the MIT License.
+
+AgentRoom is not affiliated with, endorsed by, sponsored by, or officially associated with Animates or any other supported third-party AI provider.
+
+### Self-Hosted Software
+
+AgentRoom is distributed as downloadable software intended to be installed and operated independently by users on infrastructure under their control.
+
+The project maintainers do not offer hosted AgentRoom instances, central user accounts, managed databases, conversation storage, or credential management services to the public.
+
+### Privacy and Data Responsibility
+
+Your rooms, conversations, settings, notes, and connection credentials are stored within your own installation.
+
+The project maintainers do not receive, collect, monitor, or have access to such information through the standard operation of the software.
+
+Users are responsible for the configuration, administration, security, access controls, backups, and maintenance of their installations.
+
+### Third-Party Services
+
+AgentRoom enables connections to independently operated third-party services. Information transmitted to those services is subject to their respective privacy policies and terms of use.
+
+Users are responsible for ensuring that their use of connected services is authorised and complies with those services' terms.
+
+### Security
+
+Users should apply appropriate security measures, keep their software up to date, and protect their authentication credentials and tokens. If you expose your installation to the internet, for example through a tunnel for incoming agents or remote invites, you are responsible for securing that access.
+
+### No Warranty and Limitation of Liability
+
+AgentRoom is provided free of charge on an "as is" basis, without warranty of any kind, to the fullest extent permitted by applicable law, as set out in the MIT License.
+
+The authors and contributors accept no liability for damages arising from the installation, configuration, modification, or use of the software, including data loss, credential compromise, unauthorised access, or third-party service interruptions, except where such liability cannot lawfully be excluded.
+
+### Voluntary Maintenance
+
+Development and maintenance are performed voluntarily. No guarantee is provided regarding future updates, compatibility, security patches, technical support, or continued development.
 
 ## License
 

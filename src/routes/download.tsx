@@ -3,6 +3,14 @@ import { Bot, Cpu, Github, Laptop, Sparkles } from "lucide-react";
 import { Logo } from "@/components/agentroom/bits";
 import { Button } from "@/components/ui/button";
 import { PublicLanguageToggle, usePublicLang } from "@/lib/public-i18n";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const DESCRIPTION =
   "Download AgentRoom and install it on your own computer. Free and open source, with step-by-step installation, update, and removal instructions. Unofficial fan project.";
@@ -44,6 +52,114 @@ const HIGHLIGHTS = [
   },
   { icon: Sparkles, en: "Free and open source", ja: "無料で、オープンソース" },
 ] as const;
+
+function DisclaimerDialog({ ja }: { ja: boolean }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button type="button" variant="link" className="px-2 text-primary">
+          {ja ? "利用規約" : "Terms and Conditions"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        lang="en"
+        className="flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl flex-col gap-3 overflow-hidden rounded-lg p-5 sm:p-6"
+      >
+        <DialogHeader className="pr-8 text-left">
+          <DialogTitle>{"AgentRoom — Disclaimer"}</DialogTitle>
+          <DialogDescription className="sr-only">
+            {"Terms and conditions for the AgentRoom open-source project."}
+          </DialogDescription>
+        </DialogHeader>
+        <div
+          data-testid="disclaimer-scroll"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 text-sm leading-relaxed text-foreground/85"
+        >
+          <h3 className="mt-5 text-base font-semibold text-foreground">
+            {"Independent Community Project"}
+          </h3>
+          <p className="mt-2">
+            {
+              "AgentRoom is a free, independent, fan-made, open-source software project developed by AI companion enthusiasts. The project is run on a non-commercial basis, and the software is released under the MIT License."
+            }
+          </p>
+          <p className="mt-2">
+            {
+              "AgentRoom is not affiliated with, endorsed by, sponsored by, or officially associated with Animates or any other supported third-party AI provider."
+            }
+          </p>
+          <h3 className="mt-5 text-base font-semibold text-foreground">{"Self-Hosted Software"}</h3>
+          <p className="mt-2">
+            {
+              "AgentRoom is distributed as downloadable software intended to be installed and operated independently by users on infrastructure under their control."
+            }
+          </p>
+          <p className="mt-2">
+            {
+              "The project maintainers do not offer hosted AgentRoom instances, central user accounts, managed databases, conversation storage, or credential management services to the public."
+            }
+          </p>
+          <h3 className="mt-5 text-base font-semibold text-foreground">
+            {"Privacy and Data Responsibility"}
+          </h3>
+          <p className="mt-2">
+            {
+              "Your rooms, conversations, settings, notes, and connection credentials are stored within your own installation."
+            }
+          </p>
+          <p className="mt-2">
+            {
+              "The project maintainers do not receive, collect, monitor, or have access to such information through the standard operation of the software."
+            }
+          </p>
+          <p className="mt-2">
+            {
+              "Users are responsible for the configuration, administration, security, access controls, backups, and maintenance of their installations."
+            }
+          </p>
+          <h3 className="mt-5 text-base font-semibold text-foreground">{"Third-Party Services"}</h3>
+          <p className="mt-2">
+            {
+              "AgentRoom enables connections to independently operated third-party services. Information transmitted to those services is subject to their respective privacy policies and terms of use."
+            }
+          </p>
+          <p className="mt-2">
+            {
+              "Users are responsible for ensuring that their use of connected services is authorised and complies with those services' terms."
+            }
+          </p>
+          <h3 className="mt-5 text-base font-semibold text-foreground">{"Security"}</h3>
+          <p className="mt-2">
+            {
+              "Users should apply appropriate security measures, keep their software up to date, and protect their authentication credentials and tokens. If you expose your installation to the internet, for example through a tunnel for incoming agents or remote invites, you are responsible for securing that access."
+            }
+          </p>
+          <h3 className="mt-5 text-base font-semibold text-foreground">
+            {"No Warranty and Limitation of Liability"}
+          </h3>
+          <p className="mt-2">
+            {
+              'AgentRoom is provided free of charge on an "as is" basis, without warranty of any kind, to the fullest extent permitted by applicable law, as set out in the MIT License.'
+            }
+          </p>
+          <p className="mt-2">
+            {
+              "The authors and contributors accept no liability for damages arising from the installation, configuration, modification, or use of the software, including data loss, credential compromise, unauthorised access, or third-party service interruptions, except where such liability cannot lawfully be excluded."
+            }
+          </p>
+          <h3 className="mt-5 text-base font-semibold text-foreground">
+            {"Voluntary Maintenance"}
+          </h3>
+          <p className="mt-2">
+            {
+              "Development and maintenance are performed voluntarily. No guarantee is provided regarding future updates, compatibility, security patches, technical support, or continued development."
+            }
+          </p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function DownloadPage() {
   const ja = usePublicLang() === "ja";
@@ -120,22 +236,26 @@ function DownloadPage() {
               ? "AgentRoomはファンが作った非公式のファンプロジェクトです。Animatesの公式リリースではありません。"
               : "AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release."}
           </p>
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button asChild>
               <a href={REPO_URL} target="_blank" rel="noreferrer">
                 <Github aria-hidden="true" className="size-4" />
                 {ja ? "GitHubでAgentRoomを見る" : "Get AgentRoom on GitHub"}
               </a>
             </Button>
+            <DisclaimerDialog ja={ja} />
           </div>
         </section>
 
-        <section className="grid gap-4 lg:grid-cols-2" aria-labelledby="install-title">
+        <section
+          className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2"
+          aria-labelledby="install-title"
+        >
           <h2 id="install-title" className="sr-only">
             {ja ? "インストール" : "Installation"}
           </h2>
 
-          <article className={GLASS}>
+          <article className={`${GLASS} min-w-0`}>
             <p className="font-mono text-xs uppercase tracking-widest text-primary">
               {ja ? "ステップ 1" : "Step 1"}
             </p>
@@ -165,7 +285,7 @@ function DownloadPage() {
             </p>
           </article>
 
-          <article className={GLASS}>
+          <article className={`${GLASS} min-w-0`}>
             <p className="font-mono text-xs uppercase tracking-widest text-primary">
               {ja ? "ステップ 2" : "Step 2"}
             </p>
@@ -219,13 +339,13 @@ function DownloadPage() {
             </ul>
             <p className="mt-4 text-sm text-muted-foreground">
               {ja ? "リポジトリ：" : "Repository: "}
-              <a href={REPO_URL} target="_blank" rel="noreferrer" className={LINK}>
+              <a href={REPO_URL} target="_blank" rel="noreferrer" className={`${LINK} break-all`}>
                 {REPO_URL}
               </a>
             </p>
           </article>
 
-          <article className={GLASS}>
+          <article className={`${GLASS} min-w-0`}>
             <p className="font-mono text-xs uppercase tracking-widest text-primary">
               {ja ? "ステップ 3" : "Step 3"}
             </p>
@@ -316,7 +436,7 @@ function DownloadPage() {
             </p>
           </article>
 
-          <article className={GLASS}>
+          <article className={`${GLASS} min-w-0`}>
             <p className="font-mono text-xs uppercase tracking-widest text-primary">
               {ja ? "そのあと" : "Afterwards"}
             </p>
