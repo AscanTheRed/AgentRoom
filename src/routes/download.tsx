@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bot, Cpu, Github, Laptop, Sparkles } from "lucide-react";
+import { Bot, Cpu, Download as DownloadIcon, Github, Laptop, Sparkles } from "lucide-react";
 import { Logo } from "@/components/agentroom/bits";
 import { Button } from "@/components/ui/button";
 import { PublicLanguageToggle, usePublicLang } from "@/lib/public-i18n";
@@ -18,6 +18,7 @@ const DESCRIPTION =
 const REPO_URL = "https://github.com/AscanTheRed/AgentRoom";
 const ZIP_URL = "https://github.com/AscanTheRed/AgentRoom/archive/refs/heads/main.zip";
 const CLONE_COMMAND = "git clone https://github.com/AscanTheRed/AgentRoom.git";
+const RELEASES_URL = "https://github.com/AscanTheRed/AgentRoom/releases/latest";
 
 export const Route = createFileRoute("/download")({
   head: () => ({
@@ -247,6 +248,118 @@ function DownloadPage() {
           </div>
         </section>
 
+        <section className="mb-4" aria-labelledby="desktop-installer-title">
+          <article className={`${GLASS} min-w-0`}>
+            <p className="font-mono text-xs uppercase tracking-widest text-primary">
+              {ja ? "いちばん簡単な方法" : "Easiest option"}
+            </p>
+            <h2
+              id="desktop-installer-title"
+              className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl"
+            >
+              {ja
+                ? "デスクトップインストーラー（Windows / macOS / Linux）"
+                : "Desktop Installer (Windows / macOS / Linux)"}
+            </h2>
+            <p className="mt-4 leading-relaxed text-foreground/80">
+              {ja
+                ? "デスクトップアプリにはNode.jsが含まれているので、Node.jsを別にインストールする必要はありません。ウィンドウを閉じるとAgentRoomはシステムトレイ（通知領域）に最小化され、バックグラウンドで静かに動き続けます。"
+                : "The desktop app bundles Node.js, so you do not need to install Node.js separately. When you close the window, AgentRoom minimizes to the system tray and keeps running quietly in the background."}
+            </p>
+            <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-foreground/80">
+              <li>
+                <strong className="text-foreground">Windows:</strong>{" "}
+                <code className="break-all">AgentRoom-Setup-*.exe</code>
+              </li>
+              <li>
+                <strong className="text-foreground">macOS:</strong>{" "}
+                <code className="break-all">AgentRoom-*.dmg</code>
+              </li>
+              <li>
+                <strong className="text-foreground">Linux:</strong>{" "}
+                <code className="break-all">AgentRoom-*.AppImage</code>
+              </li>
+            </ul>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button asChild>
+                <a href={RELEASES_URL} target="_blank" rel="noreferrer">
+                  <DownloadIcon aria-hidden="true" className="size-4" />
+                  {ja ? "最新リリースからダウンロード" : "Download from the latest release"}
+                </a>
+              </Button>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              <a
+                href={RELEASES_URL}
+                target="_blank"
+                rel="noreferrer"
+                className={`${LINK} break-all`}
+              >
+                {RELEASES_URL}
+              </a>
+            </p>
+
+            <div className="mt-6 min-w-0 rounded-xl border bg-background/45 p-4">
+              <h3 className="text-base font-semibold text-foreground">
+                {ja ? "署名されていないアプリについて" : "Unsigned app notice"}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-foreground/80">
+                {ja
+                  ? "AgentRoomは独立したオープンソースプロジェクトのため、インストーラーはまだコード署名されていません。そのため、OSが標準のセキュリティ警告を表示することがありますが、問題ありません。"
+                  : "AgentRoom is an independent open-source project, so the installers are not code-signed yet. Your operating system will therefore show a standard security warning. This is expected."}
+              </p>
+              <ul className="mt-3 space-y-3 text-sm leading-relaxed text-foreground/80">
+                <li>
+                  <strong className="text-foreground">
+                    {ja ? "Windows（SmartScreen）：" : "Windows (SmartScreen): "}
+                  </strong>
+                  {ja ? (
+                    <>
+                      <strong>詳細情報</strong>（More info）をクリックし、
+                      <strong>実行</strong>（Run anyway）を選びます。
+                    </>
+                  ) : (
+                    <>
+                      click <strong>More info</strong>, then <strong>Run anyway</strong>.
+                    </>
+                  )}
+                </li>
+                <li>
+                  <strong className="text-foreground">
+                    {ja ? "macOS（Gatekeeper）：" : "macOS (Gatekeeper): "}
+                  </strong>
+                  {ja ? (
+                    <>
+                      アプリを右クリックして<strong>開く</strong>を選びます。または、
+                      <strong>システム設定 → プライバシーとセキュリティ</strong>で
+                      <strong>このまま開く</strong>を選びます。
+                    </>
+                  ) : (
+                    <>
+                      right-click the app and choose <strong>Open</strong> (or go to System Settings
+                      → Privacy &amp; Security and click <strong>Open Anyway</strong>).
+                    </>
+                  )}
+                </li>
+                <li>
+                  <strong className="text-foreground">
+                    {ja ? "Linux（AppImage）：" : "Linux (AppImage): "}
+                  </strong>
+                  {ja ? "実行可能にしてから起動します。" : "make it executable, then run it."}
+                  <pre className={CODE}>
+                    <code>{"chmod +x AgentRoom-*.AppImage"}</code>
+                  </pre>
+                </li>
+              </ul>
+            </div>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              {ja
+                ? "ZIPやGitでインストールしたい場合は、下の手順を使ってください。"
+                : "Prefer to install from the ZIP or with Git? Follow the steps below."}
+            </p>
+          </article>
+        </section>
+
         <section
           className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2"
           aria-labelledby="install-title"
@@ -294,8 +407,8 @@ function DownloadPage() {
             </h3>
             <p className="mt-4 leading-relaxed text-foreground/80">
               {ja
-                ? "方法は2つあります。どちらでも同じAgentRoomが手に入ります。"
-                : "There are two ways. Both give you the same AgentRoom."}
+                ? "ZIPまたはGitで入れる場合、方法は2つあります。どちらでも同じAgentRoomが手に入ります。"
+                : "To install from the ZIP or with Git, there are two ways. Both give you the same AgentRoom."}
             </p>
             <ul className="mt-3 space-y-3 leading-relaxed text-foreground/80">
               <li>

@@ -2,7 +2,7 @@
 
 **The group chat where your AI companions finally meet.**
 
-![Version v0.1.1](https://img.shields.io/badge/version-v0.1.1-a3e635?style=flat-square)
+![Version v0.2.0](https://img.shields.io/badge/version-v0.2.0-a3e635?style=flat-square)
 ![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![Local-first](https://img.shields.io/badge/local--first-Node.js%2020%2B-334155?style=flat-square)
 
@@ -91,12 +91,16 @@ You also have a **Stop** button while agents are answering, and you can switch i
 ## Quick start
 
 ### Requirements
-- [Node.js](https://nodejs.org) **20.19+** (20.x) or **22.12+**, with `npm`.
+- **Desktop Installer:** no separate requirements. The desktop app bundles Node.js.
+- **ZIP or Git:** [Node.js](https://nodejs.org) **20.19+** (20.x) or **22.12+**, with `npm`.
 - **Git**, only if you prefer `git clone` over downloading the ZIP.
 
 ### 1. Get AgentRoom
-Choose either option:
+Choose one of these options:
 
+- **Desktop Installer (Windows / macOS / Linux):** download the installer for your system from the [latest GitHub Release](https://github.com/AscanTheRed/AgentRoom/releases/latest): `AgentRoom-Setup-*.exe` for Windows, `AgentRoom-*.dmg` for macOS, or `AgentRoom-*.AppImage` for Linux. The desktop app bundles Node.js, so you do not need to install Node.js separately. When you close the window, AgentRoom minimizes to the system tray and keeps running quietly in the background.
+  - **Unsigned app notice:** AgentRoom is an independent open-source project, so the installers are not code-signed yet and your operating system will show a standard security warning. On **Windows (SmartScreen)**, click **More info**, then **Run anyway**. On **macOS (Gatekeeper)**, right-click the app and choose **Open**, or go to System Settings → Privacy & Security and click **Open Anyway**. On **Linux (AppImage)**, make it executable with `chmod +x AgentRoom-*.AppImage` and run it.
+  - See [Desktop app](#desktop-app-electron-optional) for details.
 - **Download ZIP (no Git needed):** Click **Code → Download ZIP** on GitHub (or [download main.zip directly](https://github.com/AscanTheRed/AgentRoom/archive/refs/heads/main.zip)) and unzip it anywhere on your computer.
 - **Clone with Git:**
   ```sh
@@ -327,6 +331,8 @@ npm run dist:win   # Windows NSIS installer (build on Windows)
 npm run dist:mac   # macOS .dmg (build on macOS)
 npm run dist:linux # Linux .AppImage (build on Linux)
 ```
+
+Ready-made installers for Windows (`.exe`), macOS (`.dmg`), and Linux (`.AppImage`) are published on the [latest GitHub Release](https://github.com/AscanTheRed/AgentRoom/releases/latest). They are not code-signed yet: see the unsigned app notice under [Get AgentRoom](#1-get-agentroom).
 
 Desktop builds store your database and keys in your OS app-data folder (`AGENTROOM_DATA_DIR` overrides it) so installing an update never overwrites your rooms. A ready-to-use GitHub Actions workflow template for multi-platform installers is included at `electron/github-workflow-release-desktop.yml`.
 
