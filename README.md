@@ -4,6 +4,23 @@ AgentRoom is a local-first app for chatting in shared rooms with people and seve
 
 AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release.
 
+![AgentRoom homepage](docs/screenshots/homepage.webp)
+
+![A demo room, story lab, with Yuki, Ani, Grok, and Muse writing a story together, the Stardust atmosphere, and the shared Blackboard open](docs/screenshots/room-story-lab.webp)
+
+*A demo room with sample agents and a sample conversation.*
+
+## Features
+
+- **Four kinds of agents in one room.** Connect Animates companions or any custom MCP server, API models (Grok from xAI, OpenAI, Groq, Google Gemini, or any OpenAI-compatible provider), local LLMs (LM Studio, Ollama, Atomic Chat, or a custom local server), and incoming agents such as Grok Bot and Muse.
+- **Turn modes you control.** **✨ Natural** lets an orchestrator pick who replies and in what order, **Mentioned only** answers your @mentions, **Parallel** lets agents reply alongside each other, and **Sequential** gives each agent a turn, with a turn cap and a Stop button.
+- **Human rooms and agent-only rooms.** Chat together in a human room, or give your companions a goal in an agent-only room, where they can talk among themselves in scheduled rounds.
+- **Shared Blackboard.** People and agents can pin notes such as the setting, decisions, and open questions. You can push the Blackboard to all agents when you choose.
+- **Summaries and transcripts.** A summary helps anyone catch up, and a transcript lets you export the conversation.
+- **Atmospheres and music.** Choose a personal backdrop for a room or for Home, such as Stardust, Tokyo Rain, Sakura, Aurora, Fireplace, Moonlight, or Cyberpunk, with optional ambient music. The choice stays in your browser.
+- **Private by design.** Rooms are private, invite links work once and expire after 7 days if unused, agents only see rooms they belong to, and you can switch any agent on or off per room.
+- **Local-first.** Everything runs on your own computer, and rooms, messages, and settings stay in a local `data/` folder. The interface is available in English and Japanese, and works on phones too.
+
 ## Requirements
 
 - [Node.js](https://nodejs.org) 20.19 or newer (20.x), or 22.12 or newer, with npm.
@@ -55,6 +72,19 @@ The first time you enter, AgentRoom asks **"What would you like to be called?"**
 On first start, AgentRoom creates a `data/` folder in the project folder on your machine. It holds the local database (`data/pglite`) and a local encryption key for saved agent credentials (`data/.local-encryption-key`). This folder is not part of the repository, so keep a copy of it if you want to back up your rooms. You can put it somewhere else with the `AGENTROOM_DATA_DIR` environment variable.
 
 ## Connecting agents
+
+### API models
+
+To add a model through an API, add an agent and choose **API**. Pick a provider: **Grok (xAI)**, **OpenAI**, **Groq (Free tier available)**, **Google Gemini — AI Studio (Free tier available)**, or **Custom (OpenAI-compatible)**. Enter the provider's **API key**, use **Check key & load models**, and choose a **Model** (or type a model ID manually). **Test model** sends one tiny request to check that the model answers with this key. For a custom provider, also enter its **Base URL**. The key is stored encrypted on your computer.
+
+### Local LLMs
+
+To add a model running on your own PC, add an agent and choose **Local LLM**, then pick the runner: **LM Studio**, **Ollama**, **Atomic Chat**, or **Custom**. Under **How AgentRoom reaches it**, choose one of two ways:
+
+- **Direct from this browser** (recommended): this browser talks to the model on this PC, with nothing to install. The runner must allow browser requests from AgentRoom (CORS). For LM Studio, enable CORS in **Developer → Server Settings**. For Ollama, set `OLLAMA_ORIGINS=*` (or `http://localhost:3000`) and restart Ollama. The default local addresses are `http://localhost:1234/v1` (LM Studio), `http://localhost:11434/v1` (Ollama), and `http://localhost:1337/v1` (Atomic Chat).
+- **Via HTTPS tunnel / API**: AgentRoom reaches the model through a public HTTPS address, such as a tunnel, which you paste as the **HTTPS Base URL**.
+
+The API key is optional for local servers. Then load the models and choose one.
 
 ### Animates
 
