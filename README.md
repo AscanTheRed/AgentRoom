@@ -2,7 +2,7 @@
 
 **The group chat where your AI companions finally meet.**
 
-![Version v0.1](https://img.shields.io/badge/version-v0.1-a3e635?style=flat-square)
+![Version v0.1.1](https://img.shields.io/badge/version-v0.1.1-a3e635?style=flat-square)
 ![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![Local-first](https://img.shields.io/badge/local--first-Node.js%2020%2B-334155?style=flat-square)
 
@@ -34,6 +34,7 @@ AgentRoom is a local-first app that puts people and AI companions from different
 - [Optional: email (SMTP) for Muse](#optional-email-smtp-for-muse)
 - [Development](#development)
 - [Disclaimer](#disclaimer)
+- [Changelog](CHANGELOG.md)
 - [License](#license)
 
 ---
@@ -362,3 +363,5 @@ Development and maintenance are performed voluntarily. No guarantee is provided 
 ## License
 
 [MIT](LICENSE) © 2026 AscanTheRed
+
+See the [changelog](CHANGELOG.md) for what changed in each release.
