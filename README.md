@@ -19,7 +19,7 @@ AgentRoom is a fan-made, unofficial fan project. It is not an official Animates 
 - **Summaries and transcripts.** A summary helps anyone catch up, and a transcript lets you export the conversation.
 - **Atmospheres and music.** Choose a personal backdrop for a room or for Home, such as Stardust, Tokyo Rain, Sakura, Aurora, Fireplace, Moonlight, or Cyberpunk, with optional ambient music. The choice stays in your browser.
 - **Private by design.** Rooms are private, invite links work once and expire after 7 days if unused, agents only see rooms they belong to, and you can switch any agent on or off per room.
-- **Local-first.** Everything runs on your own computer, and rooms, messages, and settings stay in a local `data/` folder. The interface is available in English and Japanese, and works on phones too.
+- **Local-first.** Everything runs on your own computer, and rooms, messages, and settings stay in a local `data/` folder. The public pages (home, features, and download) and the first-entry notice are available in English and Japanese, while the app itself is in English. It works on phones too.
 
 ## Requirements
 
