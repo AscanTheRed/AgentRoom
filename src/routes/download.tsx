@@ -248,10 +248,10 @@ function DownloadPage() {
           </div>
         </section>
 
-        <section className="mb-4" aria-labelledby="desktop-installer-title">
+        <section aria-labelledby="desktop-installer-title">
           <article className={`${GLASS} min-w-0`}>
             <p className="font-mono text-xs uppercase tracking-widest text-primary">
-              {ja ? "いちばん簡単な方法" : "Easiest option"}
+              {ja ? "オプション 1 — デスクトップインストーラー" : "Option 1 — Desktop Installer"}
             </p>
             <h2
               id="desktop-installer-title"
@@ -352,13 +352,16 @@ function DownloadPage() {
                 </li>
               </ul>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              {ja
-                ? "ZIPやGitでインストールしたい場合は、下の手順を使ってください。"
-                : "Prefer to install from the ZIP or with Git? Follow the steps below."}
-            </p>
           </article>
         </section>
+
+        <div className="mt-12 mb-6 border-t border-white/10 pt-8">
+          <h2 className="font-mono text-sm font-semibold uppercase tracking-widest text-primary sm:text-base">
+            {ja
+              ? "オプション 2 — Git または ZIP でインストール（インストーラーなし）"
+              : "Option 2 — Install with Git or ZIP (no installer)"}
+          </h2>
+        </div>
 
         <section
           className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2"
