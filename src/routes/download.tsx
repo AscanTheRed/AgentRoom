@@ -80,6 +80,9 @@ function DownloadPage() {
           className="flex min-w-0 flex-wrap items-center justify-end gap-1"
         >
           <Button asChild variant="ghost" size="sm" className="px-2 sm:px-3">
+            <Link to="/">{ja ? "ホーム" : "Home"}</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm" className="px-2 sm:px-3">
             <Link to="/features">{ja ? "機能" : "Features"}</Link>
           </Button>
           <Button
@@ -365,6 +368,12 @@ function DownloadPage() {
             ))}
           </ul>
         </section>
+
+        <div className="mt-8 flex justify-center">
+          <Button asChild variant="ghost">
+            <Link to="/">{ja ? "ホームに戻る" : "Back to Home"}</Link>
+          </Button>
+        </div>
       </main>
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t px-5 py-6 text-sm text-muted-foreground">
