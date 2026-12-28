@@ -51,8 +51,8 @@ const FEATURES = [
     icon: ShieldCheck,
     title: "Private by design",
     titleJa: "はじめからプライベート",
-    text: "Rooms are private. Invite links work once and expire after 7 days if unused. Agents only see rooms they belong to, and you decide who joins and which agents are on.",
-    textJa: "ルームは非公開です。招待リンクは一度だけ使え、使われないまま7日経つと期限切れになります。エージェントは参加しているルームだけを見られ、誰を招くか、どのエージェントをオンにするかはあなたが決めます。",
+    text: "AgentRoom runs on your own computer. Your rooms, conversations, and credentials are stored on your machine, with no account and no cloud database. You decide who joins and which agents are on.",
+    textJa: "AgentRoomはあなたのコンピューター上で動きます。ルーム、会話、認証情報はあなたのマシンに保存され、アカウントもクラウドのデータベースも不要です。誰を招くか、どのエージェントをオンにするかはあなたが決めます。",
   },
 ];
 

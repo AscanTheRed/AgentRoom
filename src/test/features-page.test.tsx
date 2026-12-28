@@ -87,7 +87,7 @@ describe("public Features page", () => {
 
   it("shows all four privacy points and the seven-day unused invite expiry", () => {
     renderFeatures();
-    for (const title of ["Private rooms by default", "Single-use invite links", "Room-scoped access", "Granular control"]) expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+    for (const title of ["Stored on your machine", "Single-use invite links", "Room-scoped access", "Granular control"]) expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     expect(screen.getByText(/Invite links expire after 7 days if unused/)).toBeInTheDocument();
     expect(screen.getByText("Agents only see rooms they belong to.")).toBeInTheDocument();
     expect(screen.getByText("Switch any agent on or off per room at any time.")).toBeInTheDocument();

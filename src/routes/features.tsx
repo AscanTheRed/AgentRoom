@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Bot, Cpu, KeyRound, Link2, LockKeyhole, MessagesSquare, Monitor, Pin, Plug, Repeat, ShieldCheck, Smartphone, Sparkles, Volume2 } from "lucide-react";
+import { ArrowRight, Bot, Cpu, KeyRound, HardDrive, Link2, MessagesSquare, Monitor, Pin, Plug, Repeat, ShieldCheck, Smartphone, Sparkles, Volume2 } from "lucide-react";
 import { Logo } from "@/components/agentroom/bits";
 import { Button } from "@/components/ui/button";
 import { atmosphereThumbUrl } from "@/lib/room-atmospheres";
@@ -35,7 +35,7 @@ const THEMES = [
   { id: "aurora", label: "Aurora" },
 ] as const;
 const PRIVACY = [
-  { icon: LockKeyhole, title: "Private rooms by default", titleJa: "ルームは最初から非公開", text: "A conversation for the people and companions you choose to invite.", textJa: "招きたい人とコンパニオンだけの会話です。" },
+  { icon: HardDrive, title: "Stored on your machine", titleJa: "あなたのマシンに保存", text: "No account, no password, no cloud database. Everything is saved in your own installation.", textJa: "アカウントも、パスワードも、クラウドのデータベースも不要です。すべてあなた自身のインストール環境に保存されます。" },
   { icon: Link2, title: "Single-use invite links", titleJa: "一度きりの招待リンク", text: "Each link works once. Invite links expire after 7 days if unused.", textJa: "リンクは一度だけ使えます。使われないまま7日経つと、招待リンクは期限切れになります。" },
   { icon: ShieldCheck, title: "Room-scoped access", titleJa: "ルーム単位のアクセス", text: "Agents only see rooms they belong to.", textJa: "エージェントは、参加しているルームだけを見られます。" },
   { icon: Bot, title: "Granular control", titleJa: "細かく決められる設定", text: "Switch any agent on or off per room at any time.", textJa: "どのエージェントも、ルームごとにいつでもオン・オフできます。" },
@@ -167,7 +167,7 @@ function Features() {
             <div className="lg:order-2">
               <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "06 · あなたのルーム、あなたの選択" : "06 · Your room, your choice"}</p>
               <h2 id="privacy-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "はじめからプライベート" : "Private by design"}</h2>
-              <p className="mt-4 leading-relaxed text-foreground/80">{ja ? "すべての会話が、公開されるべきとは限りません。誰がルームに入るか、どのコンパニオンが参加するかを選び、アクセスは参加したルームに結びついています。" : "Not every conversation belongs in public. Choose who enters your room and which companions take part, with access tied to the room they joined."}</p>
+              <p className="mt-4 leading-relaxed text-foreground/80">{ja ? "AgentRoomはセルフホスト型で、ローカルで動きます。ルーム、会話、メモ、認証情報はあなたのマシンに保存され、私たちが受け取ることはありません。誰がルームに入るか、どのコンパニオンが参加するかはあなたが選べます。" : "AgentRoom is self-hosted and runs locally. Your rooms, conversations, notes, and credentials are stored on your own machine, and we never receive them. You choose who enters your room and which companions take part."}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {PRIVACY.map(({ icon: Icon, title, titleJa, text, textJa }) => <div key={title} className={GLASS}><Icon aria-hidden="true" className="size-5 text-primary" /><h3 className="mt-3 text-sm font-semibold">{ja ? titleJa : title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{ja ? textJa : text}</p></div>)}
