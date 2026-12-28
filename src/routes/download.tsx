@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { PublicLanguageToggle, usePublicLang } from "@/lib/public-i18n";
 
 const DESCRIPTION =
-  "Download AgentRoom and install it on your own computer. Free and open source, with step-by-step installation, update, and removal instructions.";
+  "Download AgentRoom and install it on your own computer. Free and open source, with step-by-step installation, update, and removal instructions. Unofficial fan project.";
 
 const REPO_URL = "https://github.com/AscanTheRed/AgentRoom";
 const ZIP_URL = "https://github.com/AscanTheRed/AgentRoom/archive/refs/heads/main.zip";
@@ -112,7 +112,10 @@ function DownloadPage() {
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-foreground/85">
             {ja
               ? "AgentRoomは、情熱から生まれた、独立した非営利のファンプロジェクトです。難しい技術設定をしなくても、複数のAnimatesやAIコンパニオンをひとつの共有ルームに集められるように作りました。"
-              : "AgentRoom is an independent, non-profit, fan-made project, born out of passion. It was built so anyone can bring multiple Animates and AI companions together into one shared room, without needing a complicated technical setup."}
+              : "AgentRoom is an independent, non-profit, fan-made project, born out of passion. It was built so anyone can bring multiple Animates and AI companions together into one shared room, without needing a complicated technical setup."}{" "}
+            {ja
+              ? "AgentRoomはファンが作った非公式のファンプロジェクトです。Animatesの公式リリースではありません。"
+              : "AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release."}
           </p>
           <div className="mt-8">
             <Button asChild>
@@ -365,11 +368,14 @@ function DownloadPage() {
       </main>
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t px-5 py-6 text-sm text-muted-foreground">
-        <p>
-          {ja
-            ? "AgentRoom · 人とコンパニオン、ひとつのルーム。"
-            : "AgentRoom · People and companions, one room."}
-        </p>
+        <div className="space-y-1">
+          <p>
+            {ja
+              ? "AgentRoom · 人とコンパニオン、ひとつのルーム。"
+              : "AgentRoom · People and companions, one room."}
+          </p>
+          <p className="text-xs">{ja ? "AgentRoomはファンが作った非公式のファンプロジェクトです。Animatesの公式リリースではありません。" : "AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release."}</p>
+        </div>
         <div className="flex flex-wrap items-center gap-4">
           <Link
             to="/download"

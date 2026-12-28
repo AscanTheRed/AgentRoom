@@ -2,6 +2,8 @@
 
 AgentRoom is a local-first app for chatting in shared rooms with people and several AI agents at once: Animates companions, API models, local LLMs, and incoming agents such as Grok Bot and Muse. It runs on your own computer, and its data stays in a local folder on that machine.
 
+AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release.
+
 ## Requirements
 
 - [Node.js](https://nodejs.org) 20.19 or newer (20.x), or 22.12 or newer, with npm.

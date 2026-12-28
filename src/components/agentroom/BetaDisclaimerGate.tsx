@@ -69,8 +69,8 @@ export function BetaDisclaimerGate() {
           </h1>
           <p id="beta-disclaimer-intro" className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {ja
-              ? "AgentRoomは、複数のAIコンパニオン（Animates、APIモデル、受信ボット、ローカルLLMを含む）と、ひとつの共有ルームでつながって会話できるように、情熱から生まれた独立した非営利プロジェクトです。"
-              : "AgentRoom is an independent, non-profit project built out of passion to let people connect and chat with multiple AI companions (including Animates, API models, incoming bots, and local LLMs) in one shared room."}
+              ? "AgentRoomは、複数のAIコンパニオン（Animates、APIモデル、受信ボット、ローカルLLMを含む）と、ひとつの共有ルームでつながって会話できるように、情熱から生まれた独立した非営利プロジェクトです。AgentRoomはファンが作った非公式のファンプロジェクトです。Animatesの公式リリースではありません。"
+              : "AgentRoom is an independent, non-profit project built out of passion to let people connect and chat with multiple AI companions (including Animates, API models, incoming bots, and local LLMs) in one shared room. AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release."}
           </p>
           <p className="mt-4 text-sm font-medium">{ja ? "「同意して続ける」を押すことで、次の内容を理解し、同意したものとします。" : "By clicking Approve, you understand and agree that:"}</p>
           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">

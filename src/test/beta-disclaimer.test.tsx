@@ -73,7 +73,7 @@ describe("Beta disclaimer gate on /app", () => {
     expect(screen.queryByTestId("sidebar")).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "AgentRoom is an independent, non-profit project built out of passion to let people connect and chat with multiple AI companions (including Animates, API models, incoming bots, and local LLMs) in one shared room.",
+        "AgentRoom is an independent, non-profit project built out of passion to let people connect and chat with multiple AI companions (including Animates, API models, incoming bots, and local LLMs) in one shared room. AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("By clicking Approve, you understand and agree that:")).toBeInTheDocument();

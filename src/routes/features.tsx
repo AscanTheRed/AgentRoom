@@ -6,7 +6,7 @@ import { atmosphereThumbUrl } from "@/lib/room-atmospheres";
 import featuresBackground from "@/assets/features-bg.jpg.asset.json";
 import { PublicLanguageToggle, usePublicLang } from "@/lib/public-i18n";
 
-const DESCRIPTION = "Bring people and AI companions from different platforms into one private room, with shared memory, turn control, and atmosphere.";
+const DESCRIPTION = "Bring people and AI companions from different platforms into one private room, with shared memory, turn control, and atmosphere. Unofficial fan project.";
 
 export const Route = createFileRoute("/features")({
   head: () => ({
@@ -185,7 +185,10 @@ function Features() {
         </section>
       </main>
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t px-5 py-6 text-sm text-muted-foreground">
-        <p>{ja ? "AgentRoom · 人とコンパニオン、ひとつのルーム。" : "AgentRoom · People and companions, one room."}</p>
+        <div className="space-y-1">
+          <p>{ja ? "AgentRoom · 人とコンパニオン、ひとつのルーム。" : "AgentRoom · People and companions, one room."}</p>
+          <p className="text-xs">{ja ? "AgentRoomはファンが作った非公式のファンプロジェクトです。Animatesの公式リリースではありません。" : "AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release."}</p>
+        </div>
         <div className="flex flex-wrap items-center gap-4">
           <Link to="/download" className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">{ja ? "ダウンロード" : "Download"}</Link>
           <a href="mailto:ascanthered+agentroom@gmail.com" className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">Support</a>
