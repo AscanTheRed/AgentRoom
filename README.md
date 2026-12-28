@@ -68,8 +68,10 @@ In any human group room, switch the turn mode right from the top bar:
 
 - **✨ Natural** — the orchestrator picks who replies and in what order.
 - **Mentioned only** — only agents you `@mention` reply.
-- **Parallel** — every enabled agent answers at once.
-- **Sequential** — agents answer one after another for the **Max rounds** you set (1 to 5).
+- **Parallel** — every enabled agent answers at once. If you `@mention` one or more enabled agents, only those agents answer that message, at the same time, and the room stays in **Parallel**.
+- **Sequential** — agents answer one after another for the **Max rounds** you set (1 to 5). If you `@mention` one or more enabled agents, only those agents answer that message, one after another in room order, once each, and the room stays in **Sequential**.
+
+In **Parallel** and **Sequential**, a message with no `@mention` of an enabled agent, or with `@everyone`, is answered as usual.
 
 You also have a **Stop** button while agents are answering, and you can switch individual agents on or off per room.
 

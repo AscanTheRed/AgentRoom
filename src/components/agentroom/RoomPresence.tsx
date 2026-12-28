@@ -64,7 +64,7 @@ export function RoomControlsHelp({ agentOnly }: { agentOnly: boolean }) {
       {!agentOnly && (
         <p>
           <strong>Turn mode</strong> (owner only) — Mentioned only: only agents you @mention answer. Parallel: every agent answers at once. Sequential: agents answer one after another
-          and react to each other, for up to <strong>Max rounds</strong> ({MAX_ROUNDS_HINT.toLowerCase()}: in one round every agent speaks once). ✨ Natural: on each message you send, the Room Orchestrator reads the
+          and react to each other, for up to <strong>Max rounds</strong> ({MAX_ROUNDS_HINT.toLowerCase()}: in one round every agent speaks once). In Parallel and Sequential, if you @mention enabled agents, only those agents answer that message, and the room keeps its mode. ✨ Natural: on each message you send, the Room Orchestrator reads the
           conversation and picks one agent, or a natural sequence of agents, to reply one after another, keeping everyone involved over time. Agents you @mention always answer, and <strong>@everyone</strong> asks all enabled agents. ✨ Natural uses an API or Local LLM agent in the room or one of the room owner's API or Local LLM agents; under <strong>Room settings</strong> (the gear) the owner can choose which one as the <strong>Natural orchestrator</strong>. An agent from My Agents orchestrates silently without joining the chat.
         </p>
       )}

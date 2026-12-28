@@ -17,8 +17,8 @@ type Room = Tables<"rooms">;
 /** The four turn modes, in the order of the desktop selector, each with what it does in one line. */
 export const MOBILE_TURN_MODES: { value: TurnMode; hint: string }[] = [
   { value: "mentioned", hint: "Only agents you @mention answer." },
-  { value: "parallel", hint: "Every agent answers at once." },
-  { value: "sequential", hint: "Agents answer one after another and react to each other." },
+  { value: "parallel", hint: "Every agent answers at once. @mention agents to have only them answer." },
+  { value: "sequential", hint: "Agents answer one after another and react to each other. @mention agents to have only them answer." },
   { value: "auto", hint: "The Room Orchestrator picks one agent, or a natural sequence of agents, to reply one after another." },
 ];
 

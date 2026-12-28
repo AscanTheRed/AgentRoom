@@ -116,10 +116,13 @@ export function extractMentions(body: string, members: MemberRef[]): string[] {
 /**
  * Which agents reply to a human message, and in what order.
  * - mentioned: only @mentioned agents, at the same time.
- * - parallel: every enabled agent, at the same time, once.
+ * - parallel: every enabled agent, at the same time, once. When `mentionedMemberIds` names
+ *   enabled agents, only those reply, at the same time, once each (see mentionTargets).
  * - sequential: agents take turns one after another in the room's saved order (`enabledAgents`
- *   as given, @mentions do not change it) for the room's Max rounds (1-5): one round gives every
- *   agent one turn, so each agent speaks up to Max rounds times (roundTurnBudget).
+ *   as given) for the room's Max rounds (1-5): one round gives every agent one turn, so each
+ *   agent speaks up to Max rounds times (roundTurnBudget). When `mentionedMemberIds` names
+ *   enabled agents, only those reply, one after another in room order, once each, whatever Max
+ *   rounds says.
  * - auto: `mentionedMemberIds` holds the members the Room Orchestrator chose (see auto-mode.ts);
  *   only those reply, one after another in that order, so the second reads the first's reply.
  */
@@ -143,10 +146,14 @@ export function planTurns(
     return { parallel: true, turns: enabledAgents.filter((a) => mentioned.has(a.memberId)) };
   }
   if (mode === "parallel") {
-    return { parallel: true, turns: [...enabledAgents] };
+    const targeted = enabledAgents.filter((a) => mentioned.has(a.memberId));
+    return { parallel: true, turns: targeted.length > 0 ? targeted : [...enabledAgents] };
   }
   const order = enabledAgents;
   if (order.length === 0) return { parallel: false, turns: [] };
+  // A person's @mention of enabled agents: only those reply, once each, in room order.
+  const targeted = order.filter((a) => mentioned.has(a.memberId));
+  if (targeted.length > 0) return { parallel: false, turns: targeted };
   const total = roundTurnBudget(maxAutoTurns, order.length);
   const turns: AgentTurn[] = [];
   for (let i = 0; i < total; i++) {
@@ -816,6 +823,31 @@ export function mentionedSelection(
   );
   const everyone = everyoneMentionIds(message.body, members, message.sender_member_id);
   return [...new Set([...(message.mention_member_ids ?? []), ...found, ...everyone])].filter((id) => id !== message.sender_member_id);
+}
+
+/**
+ * Sequential or Parallel as a rule for a person's @mentions: group rooms with a person inside.
+ * 1:1 rooms and agent-only rooms keep their own behaviour.
+ */
+export function mentionScopedRoom(room: { turn_mode: string; room_type: string; kind?: string | null } | null | undefined): boolean {
+  return Boolean(room) && (room?.turn_mode === "sequential" || room?.turn_mode === "parallel") && room?.room_type !== "agent_only" && room?.kind !== "direct";
+}
+
+/**
+ * The enabled agents a person's message addresses by @mention in a Sequential or Parallel group
+ * room: only those reply to that message, and the room keeps its mode. Empty, meaning the room's
+ * normal Sequential or Parallel behaviour, when the room is not such a room, the message was not
+ * written by a person, it says @everyone (which still calls every enabled agent), or it @mentions
+ * no enabled agent (no mention, or only a person or a switched-off agent).
+ */
+export function mentionTargets(
+  room: { turn_mode: string; room_type: string; kind?: string | null } | null | undefined,
+  message: { sender_kind: string; sender_member_id: string | null; mention_member_ids: string[] | null | undefined; body: string },
+  members: MemberRef[],
+): string[] {
+  if (!mentionScopedRoom(room) || message.sender_kind !== "user" || mentionsEveryone(message.body)) return [];
+  const selected = new Set(mentionedSelection(message, members));
+  return members.filter((m) => selected.has(m.id) && m.kind !== undefined && m.kind !== "user" && m.enabled === true).map((m) => m.id);
 }
 
 /**

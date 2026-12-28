@@ -13,6 +13,8 @@ import {
   loopGuardBlocks,
   mentionedOnlyRoom,
   mentionedSelection,
+  mentionScopedRoom,
+  mentionTargets,
   normalizeWebhookSecret,
   parallelReleaseWaitMs,
   planWebhookDeliveries,
@@ -344,6 +346,36 @@ async function autoSelection(roomId: string, messageId: string): Promise<Set<str
 }
 
 /**
+ * Parallel group rooms: when a person's message @mentions enabled agents, only those agents are
+ * told about it, whatever their webhook is set to, and only they are woken. The same holds for a
+ * reply written in the run that message started. Null when nothing is targeted, so every webhook
+ * goes out as before. Never throws: when the mentions cannot be read, nothing is restricted.
+ */
+async function parallelMentionSelection(roomId: string, messageId: string): Promise<Set<string> | null> {
+  try {
+    const [{ data: room }, { data: message }, { data: members }] = await Promise.all([
+      supabaseAdmin.from("rooms").select("turn_mode, room_type, kind").eq("id", roomId).maybeSingle(),
+      supabaseAdmin.from("messages").select("id, room_id, sender_kind, sender_member_id, body, mention_member_ids, run_id").eq("id", messageId).maybeSingle(),
+      supabaseAdmin.from("room_members").select("id, display_name, kind, enabled").eq("room_id", roomId),
+    ]);
+    if (!room || !message || message.room_id !== roomId) return null;
+    let source = message;
+    if (message.sender_kind !== "user" && message.run_id) {
+      const { data: run } = await supabaseAdmin.from("room_runs").select("trigger_message_id").eq("id", message.run_id).maybeSingle();
+      if (!run?.trigger_message_id) return null;
+      const { data: trigger } = await supabaseAdmin.from("messages").select("id, room_id, sender_kind, sender_member_id, body, mention_member_ids, run_id").eq("id", run.trigger_message_id).maybeSingle();
+      if (!trigger) return null;
+      source = trigger;
+    }
+    const targets = mentionTargets(room, source, members ?? []);
+    return targets.length > 0 ? new Set(targets) : null;
+  } catch (error) {
+    console.error("room mention check failed", error instanceof Error ? error.name : "unknown error");
+    return null;
+  }
+}
+
+/**
  * Mentioned only group rooms: the members this message @mentions. They, and nobody else, are
  * told about it, so a message with no mention tells nobody; @everyone tells every enabled agent. Never throws: when the mentions
  * cannot be read, nobody is told.
@@ -375,7 +407,11 @@ export async function dispatchRoomWebhooks(roomId: string, messageId: string): P
   if (sequentialQueue(queueRoom)) return;
   // Mentioned only: just the @mentioned agents are told, whatever their webhook is set to.
   // @everyone selects every enabled agent there.
-  const only = mentionedOnlyRoom(queueRoom) ? await mentionSelection(roomId, messageId) : await autoSelection(roomId, messageId);
+  const only = mentionedOnlyRoom(queueRoom)
+    ? await mentionSelection(roomId, messageId)
+    : mentionScopedRoom(queueRoom)
+      ? await parallelMentionSelection(roomId, messageId)
+      : await autoSelection(roomId, messageId);
   // A sleeping Muse is woken by email alongside the webhooks; neither waits for or changes the other.
   const waking = wakeSleepingMuse(roomId, messageId, only);
   try {

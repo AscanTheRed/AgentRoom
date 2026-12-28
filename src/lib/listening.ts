@@ -1,6 +1,6 @@
 // Pure rules for the room MCP endpoint's long poll (wait_for_messages) and idempotent posts.
 
-import { externalTurnOpen, mentionedOnlyRoom, mentionedSelection, parallelReleaseWaitMs, parseReleaseDelays, sequentialQueue, type MemberRef } from "./turns";
+import { externalTurnOpen, mentionedOnlyRoom, mentionedSelection, mentionTargets, parallelReleaseWaitMs, parseReleaseDelays, sequentialQueue, type MemberRef } from "./turns";
 
 /** Published requests are cut at about 30 seconds, so a wait always ends well before that. */
 export const WAIT_DEFAULT_SECONDS = 20;
@@ -49,10 +49,36 @@ export function autoWaitVerdict(row: AutoWaitRow, selfMemberId: string, now: num
   return now - new Date(row.created_at).getTime() < AUTO_CHOICE_GRACE_MS ? "pending" : "skip";
 }
 
-export interface ParallelWaitRow {
+/** A message as far as a person's @mentions in Sequential or Parallel go. */
+export interface MentionSourceRow {
+  sender_kind: string;
+  sender_member_id: string | null;
+  mention_member_ids: string[];
+  body: string;
+}
+
+export interface ParallelWaitRow extends Partial<MentionSourceRow> {
   /** The release schedule drawn for this message (member id -> ms after created_at); null when it has none. */
   release_delays_ms: unknown;
   created_at: string;
+  /** The message that started the run this reply was written in, when it is such a reply. */
+  trigger_message?: MentionSourceRow | null;
+}
+
+/**
+ * Sequential or Parallel group rooms: whether a person's message that @mentions enabled agents
+ * leaves this listening agent out. The message itself, or the message that started the run a
+ * reply belongs to, is judged. False when nothing is targeted, so the room's usual rule applies.
+ */
+export function leftOutByMention(
+  room: { turn_mode: string; room_type: string; kind?: string | null } | null | undefined,
+  source: MentionSourceRow | null | undefined,
+  selfMemberId: string,
+  members: MemberRef[],
+): boolean {
+  if (!source) return false;
+  const targets = mentionTargets(room, source, members);
+  return targets.length > 0 && !targets.includes(selfMemberId);
 }
 
 /**
@@ -61,7 +87,17 @@ export interface ParallelWaitRow {
  * so nothing is skipped and later messages are not handed over ahead of it. A message without a
  * schedule (an agent's reply, a room notice, an older message) is delivered at once.
  */
-export function parallelWaitVerdict(row: ParallelWaitRow, selfMemberId: string, now: number): WaitVerdict {
+export function parallelWaitVerdict(
+  row: ParallelWaitRow,
+  selfMemberId: string,
+  now: number,
+  /** Sequential or Parallel @mentions: the room and its members. Left out, mentions are not judged. */
+  mentions?: { room: { turn_mode: string; room_type: string; kind?: string | null } | null | undefined; members: MemberRef[] },
+): WaitVerdict {
+  if (mentions) {
+    const source = row.trigger_message ?? (row.sender_kind !== undefined && row.body !== undefined ? (row as MentionSourceRow) : null);
+    if (leftOutByMention(mentions.room, source, selfMemberId, mentions.members)) return "skip";
+  }
   return parallelReleaseWaitMs(parseReleaseDelays(row.release_delays_ms), selfMemberId, row.created_at, now) > 0 ? "pending" : "deliver";
 }
 
@@ -82,12 +118,16 @@ export interface SequentialRunState {
 
 export interface SequentialWaitRow {
   sender_kind: string;
+  sender_member_id?: string | null;
   mention_member_ids: string[];
+  body?: string;
   created_at: string;
   /** The run this message started, when it has one. */
   trigger_run: SequentialRunState | null;
   /** The run this message was written in (an agent's reply, or an incoming agent's post on its turn). */
   reply_run: SequentialRunState | null;
+  /** The message that started `trigger_run` or `reply_run`, to judge a person's @mentions. */
+  trigger_message?: MentionSourceRow | null;
 }
 
 /**
@@ -95,7 +135,8 @@ export interface SequentialWaitRow {
  * and then at once, with no delay.
  * - A message that started a run: pending until that run reaches the caller's turn, delivered
  *   from then on, and skipped when the caller is not in the run's queue (cut by the anti-loop limit) or
- *   the run ended or was stopped before reaching it. @mentions do not change the queue.
+ *   the run ended or was stopped before reaching it. A person's @mention of enabled agents
+ *   narrows the queue to those agents (see mentionTargets), so the others are not in it.
  * - A reply written inside a run: delivered while it is the caller's open turn, so the caller
  *   reads everything said before it; pending while one of the caller's turns is still ahead;
  *   skipped otherwise, so a reply after the caller's last turn does not wake it.
@@ -104,7 +145,21 @@ export interface SequentialWaitRow {
  * - Room notices that belong to no run are delivered as before. Skipped messages stay readable
  *   through read_room_messages.
  */
-export function sequentialWaitVerdict(row: SequentialWaitRow, selfMemberId: string, now: number): WaitVerdict {
+export function sequentialWaitVerdict(
+  row: SequentialWaitRow,
+  selfMemberId: string,
+  now: number,
+  /** Sequential @mentions: the room and its members. Left out, mentions are not judged beyond the run's queue. */
+  mentions?: { room: { turn_mode: string; room_type: string; kind?: string | null } | null | undefined; members: MemberRef[] },
+): WaitVerdict {
+  // A person's message that @mentions enabled agents, or a reply in the run it started: an agent
+  // it does not mention is left out, even before the run exists or when the run never appears.
+  if (mentions) {
+    const own: MentionSourceRow | null =
+      row.body !== undefined ? { sender_kind: row.sender_kind, sender_member_id: row.sender_member_id ?? null, mention_member_ids: row.mention_member_ids, body: row.body } : null;
+    const source = row.trigger_message ?? (row.trigger_run || !row.reply_run ? own : null);
+    if (leftOutByMention(mentions.room, source, selfMemberId, mentions.members)) return "skip";
+  }
   const run = row.trigger_run ?? row.reply_run;
   if (!run) {
     if (row.sender_kind !== "user" && row.sender_kind !== "external") return "deliver";

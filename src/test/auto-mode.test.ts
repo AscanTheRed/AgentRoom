@@ -470,7 +470,7 @@ describe("Auto turn mode wiring", () => {
     expect(webhooks).toContain("wakeSleepingMuse(roomId, messageId, only)");
     expect(muse).toContain("only === null || only.has(s.id)");
     expect(muse).toContain("if (only !== null && !only.has(t.member_id)) continue;");
-    expect(runs).toContain("natural ? (chosenIds ?? trigger.mention_member_ids) : trigger.mention_member_ids");
+    expect(runs).toContain("natural ? (chosenIds ?? trigger.mention_member_ids) : planMentions");
   });
 
   it("offers Auto in the room top bar and the settings validator", () => {

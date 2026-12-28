@@ -243,7 +243,7 @@ describe("Parallel release wiring", () => {
 
   it("delays a listening agent only through the Parallel rule and leaves read_room_messages alone", () => {
     expect(mcp).toContain("const rule = waitRule(waitRoom);");
-    expect(mcp).toMatch(/rule === "parallel"\s*\? \(row\) => parallelWaitVerdict\(row, seat\.memberId, Date\.now\(\)\)\s*: rule === "sequential"/);
+    expect(mcp).toMatch(/rule === "parallel"\s*\? \(row\) => parallelWaitVerdict\(row, seat\.memberId, Date\.now\(\), mentionContext\)\s*: rule === "sequential"/);
     const readTool = mcp.slice(mcp.indexOf('case "read_room_messages"'), mcp.indexOf('case "post_room_message"'));
     expect(readTool).not.toContain("release_delays_ms");
   });

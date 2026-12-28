@@ -93,8 +93,8 @@ describe("Sequential queue: who takes part", () => {
 
   it("keeps the saved room order across webhook, MCP server, Muse and API agents", () => {
     expect(planTurns("sequential", order, [], 1).turns).toEqual([puk, yuki, romeo, ani]);
-    // @mentions do not change the queue.
-    expect(planTurns("sequential", order, ["m-ani"], 1).turns).toEqual([puk, yuki, romeo, ani]);
+    // A person's @mention of an enabled agent narrows the queue to that agent, once.
+    expect(planTurns("sequential", order, ["m-ani"], 1).turns).toEqual([ani]);
   });
 
   it("counts incoming agents in Max rounds: one round lets all four speak once, two rounds twice, in room order", () => {
@@ -556,18 +556,18 @@ describe("a Sequential run with webhook, MCP server, Muse and API agents", () =>
     await redWrites();
     expect(run()["planned_member_ids"]).toEqual(["m-yuki", "m-romeo", "m-ani", "m-yuki", "m-romeo", "m-ani"]);
 
-    // Mentioned in the text of the message that starts the run: it keeps its turn, in room order.
+    // Mentioned in the text of the message that starts the run: only that agent replies, once.
     redChat();
     token("a-puk")["webhook_trigger"] = "mention";
     await redWrites("@PUK what do you think?");
-    expect(run()["planned_member_ids"]).toEqual(["m-puk", "m-yuki", "m-romeo", "m-ani"]);
+    expect(run()["planned_member_ids"]).toEqual(["m-puk"]);
 
     // Mentioned through the saved mention list.
     redChat();
     token("a-puk")["webhook_trigger"] = "mention";
     const { data } = await query("messages").insert({ room_id: "r1", sender_kind: "user", sender_member_id: "m-gin", sender_name: "Red", body: "hi", mention_member_ids: ["m-puk"] }).select().single();
     await startOrchestration({ kind: "user", userId: "gin" }, "r1", String(data?.["id"]));
-    expect(run()["planned_member_ids"]).toEqual(["m-puk", "m-yuki", "m-romeo", "m-ani"]);
+    expect(run()["planned_member_ids"]).toEqual(["m-puk"]);
   });
 
   it("keeps the turn of webhooks set to every message, of listening agents without a webhook and of Muse agents", async () => {
@@ -1927,7 +1927,7 @@ describe("Mentioned only: only @mentioned agents are told", () => {
 
   it("is wired through one rule for webhooks, wake-up emails and listening, with the notice saved before anything is dispatched", () => {
     const hooksSource = readFileSync("src/lib/webhooks.server.ts", "utf8");
-    expect(hooksSource).toContain("const only = mentionedOnlyRoom(queueRoom) ? await mentionSelection(roomId, messageId) : await autoSelection(roomId, messageId);");
+    expect(hooksSource).toContain("mentionScopedRoom(queueRoom)");
     expect(hooksSource).toContain("const waking = wakeSleepingMuse(roomId, messageId, only);");
     expect(hooksSource).toContain("await dispatch(roomId, messageId, only);");
     const send = readFileSync("src/lib/rooms.server.ts", "utf8");
@@ -1948,7 +1948,7 @@ describe("wiring", () => {
 
   it("wait_for_messages judges a Sequential room by its runs and leaves read_room_messages alone", () => {
     const mcp = read("src/lib/room-mcp.server.ts");
-    expect(mcp).toMatch(/rule === "sequential"\s*\? \(row\) => sequentialWaitVerdict\(row, seat\.memberId, Date\.now\(\)\)\s*: rule === "mentioned"\s*\? \(row\) => mentionedWaitVerdict\(row, seat\.memberId, waitMembers \?\? \[\]\)\s*: undefined/);
+    expect(mcp).toMatch(/rule === "sequential"\s*\? \(row\) => sequentialWaitVerdict\(row, seat\.memberId, Date\.now\(\), mentionContext\)\s*: rule === "mentioned"\s*\? \(row\) => mentionedWaitVerdict\(row, seat\.memberId, waitMembers \?\? \[\]\)\s*: undefined/);
     const readTool = mcp.slice(mcp.indexOf('case "read_room_messages"'), mcp.indexOf('case "post_room_message"'));
     expect(readTool).not.toMatch(/room_runs|sequential/);
   });

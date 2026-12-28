@@ -29,6 +29,8 @@ import {
   isPushPending,
   isQueuedTurnMode,
   loopGuardBlocks,
+  mentionTargets,
+  mentionsEveryone,
   openExternalTurnId,
   parallelReleaseWaitMs,
   parseReleaseDelays,
@@ -492,7 +494,25 @@ async function prepareRun(starter: OrchestrationStarter, roomId: string, message
     turnBudget = remainingAutoTurns(streak, room.max_auto_turns, agentCount);
   }
 
-  const eligible = await plannedSeats(room, trigger, senderMemberId);
+  const seats = await plannedSeats(room, trigger, senderMemberId);
+  // Sequential or Parallel group room, a person's message that @mentions enabled agents (and does
+  // not say @everyone): only those agents reply to this message, once each. The room keeps its mode.
+  // Parallel plans only the agents AgentRoom calls, so a mention of incoming agents alone leaves
+  // no called agent to plan; those incoming agents are reached by their webhook or their wait.
+  let planMentions = trigger.mention_member_ids;
+  let eligible = seats;
+  if (!natural && (room.turn_mode === "sequential" || room.turn_mode === "parallel")) {
+    planMentions = [];
+    if (trigger.sender_kind === "user" && !mentionsEveryone(trigger.body)) {
+      const { data: mentionMembers } = await supabaseAdmin.from("room_members").select("id, display_name, kind, enabled").eq("room_id", roomId);
+      planMentions = mentionTargets(room, trigger, mentionMembers ?? []);
+    }
+    if (planMentions.length > 0) {
+      const targeted = new Set(planMentions);
+      eligible = seats.filter((seat) => targeted.has(seat.memberId));
+      if (eligible.length === 0) return null;
+    }
+  }
   if (eligible.length === 0) return null;
   const queue = sequentialQueue(room);
   // Parallel only: the random order drawn for this message when it was saved, shared with the
@@ -538,7 +558,7 @@ async function prepareRun(starter: OrchestrationStarter, roomId: string, message
     room.turn_mode === "parallel" ? (releaseDelays ? byReleaseOrder(eligible, releaseDelays) : shuffled(eligible)) : eligible,
     // Auto: only the agents the Room Orchestrator chose, in its order; without a recorded
     // choice, only the @mentioned ones.
-    natural ? (chosenIds ?? trigger.mention_member_ids) : trigger.mention_member_ids,
+    natural ? (chosenIds ?? trigger.mention_member_ids) : planMentions,
     room.max_auto_turns,
   );
   const turns = fullPlan.turns.slice(0, turnBudget);

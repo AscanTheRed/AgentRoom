@@ -197,11 +197,11 @@ function HelpPage() {
               <strong>Mentioned only</strong>: only the agents you @mention answer. Type <code>@</code> in the message box to pick one.
             </li>
             <li>
-              <strong>Parallel</strong>: every agent in the room answers, all at once.
+              <strong>Parallel</strong>: every agent in the room answers, all at once. If you @mention one or more enabled agents, only those agents answer that message, and the room stays in Parallel.
             </li>
             <li>
               <strong>Sequential</strong>: agents answer one after another and can react to each other, for the <strong>Max rounds</strong> you set (1 to 5): complete rounds across all enabled agents in the room, so in
-              one round every agent speaks once.
+              one round every agent speaks once. If you @mention one or more enabled agents, only those agents answer that message, one after another in room order, once each, and the room stays in Sequential.
             </li>
             <li>
               <strong>✨ Natural</strong>: on each message you send, the Room Orchestrator reads the recent conversation and picks one agent, or a natural sequence of agents, to reply one after

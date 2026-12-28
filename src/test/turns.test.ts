@@ -47,9 +47,9 @@ describe("turn modes", () => {
     expect(planTurns("sequential", [yuki, ani], [], 5).turns.map((t) => t.name)).toEqual(["Yuki", "Ani", "Yuki", "Ani", "Yuki", "Ani", "Yuki", "Ani", "Yuki", "Ani"]);
   });
 
-  it("Sequential: follows the saved room order exactly, even when a later agent is @mentioned", () => {
-    expect(planTurns("sequential", all, ["m-grok"], 1).turns).toEqual([yuki, ani, grok]);
-    expect(planTurns("sequential", [grok, yuki, ani], ["m-ani"], 2).turns.map((t) => t.name)).toEqual(["Grok", "Yuki", "Ani", "Grok", "Yuki", "Ani"]);
+  it("Sequential: a later agent that is @mentioned is the only one to reply, once, in room order", () => {
+    expect(planTurns("sequential", all, ["m-grok"], 1).turns).toEqual([grok]);
+    expect(planTurns("sequential", [grok, yuki, ani], ["m-ani", "m-grok"], 2).turns.map((t) => t.name)).toEqual(["Grok", "Ani"]);
   });
 
   it("Sequential: never more than 5 rounds and never fewer than 1", () => {

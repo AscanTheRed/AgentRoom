@@ -306,6 +306,8 @@ export async function sendMessage(userId: string, roomId: string, body: string) 
   const others = (members ?? []).filter((m) => m.id !== me.id);
   // Mentioned only group rooms: @everyone counts as a mention of every enabled agent. In every
   // other mode it is plain text here (a Natural room reads it from the text when it decides).
+  // Sequential and Parallel group rooms read the saved @mentions when the replies are planned:
+  // a person's @mention of enabled agents makes only those agents answer that message.
   const everyoneIds = mentionedOnlyRoom(room) ? everyoneMentionIds(body, others, me.id) : [];
   const mentionedIds = [...new Set([...extractMentions(body, others), ...everyoneIds])];
   const { data, error } = await supabaseAdmin
