@@ -9,6 +9,19 @@ if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
   exit 1
 fi
 
+# Check GitHub for a newer version and offer to update (skipped when AGENTROOM_SKIP_UPDATE=1).
+set +e
+node scripts/check-update.mjs
+UPDATE_EXIT=$?
+set -e
+if [ "$UPDATE_EXIT" -eq 42 ]; then
+  # The update changed start.sh itself: restart with the updated script, without checking again.
+  AGENTROOM_SKIP_UPDATE=1 exec "$0" "$@"
+fi
+if [ "$UPDATE_EXIT" -ne 0 ]; then
+  exit "$UPDATE_EXIT"
+fi
+
 if [ ! -d node_modules ]; then
   echo "Installing dependencies (npm install)..."
   npm install

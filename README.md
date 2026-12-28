@@ -285,6 +285,7 @@ On first start, AgentRoom creates a `data/` folder inside the project folder. It
 `data/` is not part of the repository. Copy it if you want to back up your rooms. To store it elsewhere, set the `AGENTROOM_DATA_DIR` environment variable before starting AgentRoom.
 
 ### Updating AgentRoom
+- **Automatic check at startup:** `start.bat` and `./start.sh` check GitHub for a newer version when they start. If an update is available, they ask `Update AgentRoom now? [y/N]`. Answer `y` to update (with `git pull` and `npm install`, without touching your `data/` folder), or `n` / Enter to start the current version. If you installed from a ZIP, they show a notice with the download link instead. To skip the check, set the `AGENTROOM_SKIP_UPDATE=1` environment variable before starting. If you are offline, AgentRoom starts normally.
 - **If you installed with `git clone`:** run `git pull`, then `npm install`, then start AgentRoom. `start.bat` and `start.sh` rebuild automatically; if you use `npm start`, run `npm run build` first.
 - **If you installed from a ZIP:** download and unzip the new ZIP, copy your existing `data/` folder into the new folder so you keep your rooms and agents, run `npm install`, and start it. (`git pull` does not work in a ZIP folder.)
 

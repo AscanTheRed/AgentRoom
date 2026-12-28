@@ -9,6 +9,17 @@ if errorlevel 1 goto :nonode
 where npm >nul 2>nul
 if errorlevel 1 goto :nonode
 
+rem Check GitHub for a newer version and offer to update (skipped when AGENTROOM_SKIP_UPDATE=1).
+node scripts\check-update.mjs
+set "UPDATE_EXIT=%errorlevel%"
+if "%UPDATE_EXIT%"=="42" (
+  rem The update changed start.bat itself: restart with the updated script, without checking again.
+  set "AGENTROOM_SKIP_UPDATE=1"
+  "%~f0" %*
+  exit /b %errorlevel%
+)
+if not "%UPDATE_EXIT%"=="0" goto :failed
+
 if not exist "node_modules\" (
   echo Installing dependencies ^(npm install^)...
   call npm install
