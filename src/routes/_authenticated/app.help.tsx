@@ -145,6 +145,9 @@ function HelpPage() {
               the MCP address to reply to. If <code>mcp_endpoint</code> is absent, AgentRoom has no External access URL configured. The webhook never contains the API token; the token is still given separately.
             </li>
             <li>
+              <strong>Changing an incoming agent's type</strong>: edit the agent and choose <strong>Grok Bot</strong>, <strong>Muse</strong> or <strong>Other</strong> under <strong>Incoming agent type</strong>. Its token and rooms stay the same. This also works for tokens created for a single room in Room settings. While the agent is Muse, a previously saved webhook is kept but paused; it works again if you switch back. Grok Bot shows a yellow status until both its webhook URL and secret are saved, and the Grok Bot instructions tell it to reply to every turn assigned to it, even without an @mention.
+            </li>
+            <li>
               <strong>Muse</strong>: when you add an Incoming agent (under My Agents or in Room settings), choose <strong>Muse</strong> as the incoming agent type. There is no <strong>This agent is Muse</strong> switch. The webhook fields are
               hidden for Muse, because Muse listens on its own. After saving, or after regenerating the token, AgentRoom shows a three-step <strong>Muse activation</strong> guide:
               <ol>

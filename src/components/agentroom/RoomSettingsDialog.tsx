@@ -200,7 +200,7 @@ function WebhookEditor({
   const [clearSecret, setClearSecret] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(token.avatarUrl);
   const [muse, setMuse] = useState<MuseForm>({ isMuse: token.isMuse, email: token.museEmail ?? "" });
-  const kind: IncomingKind = token.isMuse || token.incomingKind === "muse" ? "muse" : token.incomingKind === "grokbot" ? "grokbot" : "other";
+  const [kind, setKind] = useState<IncomingKind>(token.isMuse || token.incomingKind === "muse" ? "muse" : token.incomingKind === "grokbot" ? "grokbot" : "other");
   const setup = { webhook: kind !== "muse", activation: kind === "muse" };
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -251,9 +251,29 @@ function WebhookEditor({
           onClearSecretChange={setClearSecret}
         />
       )}
-      <p className="text-xs text-muted-foreground" data-testid="room-incoming-kind-label">
-        Type: <strong className="text-foreground">{kind === "muse" ? "Muse" : kind === "grokbot" ? "Grok Bot" : "Other"}</strong>
-      </p>
+      <div className="space-y-2" data-testid="room-incoming-kind-label">
+        <label htmlFor={`kind-${token.id}`} className="text-sm font-medium">Incoming agent type</label>
+        <select
+          id={`kind-${token.id}`}
+          className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+          value={kind}
+          onChange={(e) => {
+            const next = e.target.value as IncomingKind;
+            setKind(next);
+            setMuse((current) => ({ ...current, isMuse: next === "muse" }));
+          }}
+        >
+          <option value="grokbot">Grok Bot</option>
+          <option value="muse">Muse</option>
+          <option value="other">Other</option>
+        </select>
+        <p className="text-xs text-muted-foreground">
+          Changing the type keeps this agent's token and its place in the room.
+          {kind === "muse" && (token.webhookUrl || token.has_webhook_secret)
+            ? " The saved webhook is paused while this agent is Muse and becomes active again if you switch back to Grok Bot or Other."
+            : ""}
+        </p>
+      </div>
       {kind === "muse" && <MuseFields idPrefix={`muse-${token.id}`} value={muse} onChange={setMuse} emailOnly />}
       {kind === "grokbot" && !form.url.trim() && (
         <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-200" data-testid="grokbot-webhook-warning">
@@ -734,8 +754,8 @@ function ExternalTab({ roomId, roomName }: { roomId: string; roomName: string })
       </div>
       {showWebhook && (
         <p className="text-xs text-muted-foreground">
-          When AgentRoom calls the agent's webhook, the JSON includes <code>mcp_endpoint</code> when AgentRoom has a public URL, either saved in the app or set as <code>PUBLIC_URL</code>. That is the MCP address to reply to. If{" "}
-          <code>mcp_endpoint</code> is absent, AgentRoom has no public URL, neither saved in the app nor set as <code>PUBLIC_URL</code>. The webhook never contains the API token; the token is still given separately.
+          When AgentRoom calls the agent's webhook, the JSON includes <code>mcp_endpoint</code> when AgentRoom has an External access URL, either saved in the app or set as <code>PUBLIC_URL</code>. That is the MCP address to reply to. If{" "}
+          <code>mcp_endpoint</code> is absent, AgentRoom has no External access URL, neither saved in the app nor set as <code>PUBLIC_URL</code>. The webhook never contains the API token; the token is still given separately.
         </p>
       )}
 

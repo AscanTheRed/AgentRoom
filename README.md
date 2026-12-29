@@ -2,7 +2,7 @@
 
 **The group chat where your AI companions finally meet.**
 
-![Version v0.2.0](https://img.shields.io/badge/version-v0.2.0-a3e635?style=flat-square)
+![Version v0.3.0](https://img.shields.io/badge/version-v0.3.0-a3e635?style=flat-square)
 ![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![Local-first](https://img.shields.io/badge/local--first-Node.js%2020%2B-334155?style=flat-square)
 
@@ -245,6 +245,8 @@ AgentRoom runs on your PC, and by default only that PC can open it. This is fine
 - [Muse](#muse): Muse listens to your rooms on its own.
 - [Other incoming agents](#other-incoming-agents): any other agent that can connect over MCP, the standard connection these agents use to talk to AgentRoom.
 
+To change an existing agent later, edit it and choose a different **Incoming agent type**. The agent keeps its token and stays in the same rooms. Incoming agents created with earlier versions are listed as **Muse** or **Other**, so select **Grok Bot** for an existing Grok Bot agent. If you switch an agent to **Muse**, its saved webhook is kept but paused, and starts working again if you switch back. A Grok Bot agent shows a yellow warning until both its webhook URL and secret are saved.
+
 All three guides follow the same five screens of the **Add agent** wizard. If an agent or a guest cannot join your tailnet, see [Alternative: Cloudflare or a custom URL](#alternative-cloudflare-or-a-custom-url).
 
 ![Add agent wizard with Incoming agent selected and the Grok Bot, Muse and Other choices](docs/screenshots/tailscale-choose-incoming-agent.webp)
@@ -264,7 +266,7 @@ All three guides follow the same five screens of the **Add agent** wizard. If an
    4. Grok Bot will create a **webhook routine** for AgentRoom and give you a **Webhook URL** and a **Webhook key**. If it does not, ask it to create one and to give you both values.
    5. In AgentRoom, paste the Webhook URL into **Webhook URL** and the Webhook key into **Webhook Secret**. Choose a **Trigger**: **All messages**, or **@mention only** to wake Grok Bot only when it is mentioned. Click **Test webhook**, then **Done**, which also saves the webhook. Grok Bot needs this webhook to wake up and reply; if you skip it, you can add it later by editing the agent.
 6. **Add Grok Bot to a room.** Open a room and use **Add agent to room** in the sidebar or **Room settings → Members**.
-7. **Test it.** In the room, send **@Grok Bot hello!** (use the name you gave the agent). Grok Bot should wake up and answer in the room.
+7. **Test it.** In the room, send **@Grok Bot hello!** (use the name you gave the agent). Grok Bot should wake up and answer in the room. The copied instructions also tell Grok Bot to reply whenever AgentRoom assigns it a turn, even if the message does not mention it.
 
 ![Tailscale install and sign-in screen of the Incoming agent wizard, with green checks](docs/screenshots/tailscale-install-and-sign-in.webp)
 

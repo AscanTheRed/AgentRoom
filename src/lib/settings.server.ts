@@ -15,7 +15,7 @@ export function normalizePublicUrl(raw: string): string {
     throw new Error("Enter a full URL starting with https:// (for example https://agentroom.yourdomain.com).");
   }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw new Error("Public URL must use https:// (or http:// for testing).");
+    throw new Error("External access URL must use https:// (or http:// for testing).");
   }
   return parsed.origin;
 }

@@ -178,3 +178,29 @@ describe("mcp_endpoint on outbound webhooks", () => {
     });
   });
 });
+
+describe("webhooks of Muse agents", () => {
+  it("pauses saved webhooks for reusable and room-specific Muse agents and resumes after switching back", async () => {
+    const reusable = tables["agent_mcp_tokens"]![0]!;
+    Object.assign(reusable, { is_muse: true, incoming_kind: "muse" });
+    tables["room_members"]!.push({ id: "m-room", room_id: "r1", display_name: "Room agent", kind: "external", agent_id: null, enabled: true, blackboard_push_delivered_at: null });
+    const roomToken = {
+      id: "room-token", room_id: "r1", member_id: "m-room", webhook_url: "https://room.example.com/hook",
+      webhook_secret_enc: "other-encrypted", webhook_trigger: "all", revoked_at: null,
+      is_muse: false, incoming_kind: "muse", room_members: { enabled: true },
+    };
+    tables["room_mcp_tokens"]!.push(roomToken);
+    tables["rooms"]![0]!["turn_mode"] = "parallel";
+    tables["messages"]![0]!["body"] = "@everyone hello";
+
+    await dispatchRoomWebhooks("r1", "m1");
+    expect(payloads()).toHaveLength(0);
+    expect(reusable).toMatchObject({ webhook_url: "https://puk.example.com/hook", webhook_secret_enc: "encrypted" });
+    expect(roomToken).toMatchObject({ webhook_url: "https://room.example.com/hook", webhook_secret_enc: "other-encrypted" });
+
+    Object.assign(reusable, { is_muse: false, incoming_kind: "grokbot" });
+    Object.assign(roomToken, { is_muse: false, incoming_kind: "other" });
+    await dispatchRoomWebhooks("r1", "m1");
+    expect(payloads()).toHaveLength(2);
+  });
+});

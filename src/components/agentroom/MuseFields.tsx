@@ -137,7 +137,7 @@ export function MuseActivation({
   const baseOrigin = configuredUrl ? effectiveOrigin(configuredUrl) : undefined;
   const needsPublicUrl = !baseOrigin || isLocalOrigin(baseOrigin);
   const usingTailscale = isTailscaleUrl(baseOrigin);
-  let approvalHost = "your public URL host";
+  let approvalHost = "your AgentRoom External access host";
   if (baseOrigin && !isLocalOrigin(baseOrigin)) {
     try {
       approvalHost = new URL(baseOrigin).host;

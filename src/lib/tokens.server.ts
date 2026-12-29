@@ -64,7 +64,7 @@ export async function createRoomToken(
   },
 ) {
   await requireRoomOwner(input.roomId, userId);
-  const muse = museSettings(input.isMuse ?? false, input.museEmail);
+  const muse = museSettings(input.incomingKind === undefined ? (input.isMuse ?? false) : input.incomingKind === "muse", input.museEmail);
   const avatarUrl = normalizeAvatar(input.avatar, userId);
   const webhookUrl = cleanWebhookUrl(input.webhookUrl);
   const secret = normalizeWebhookSecret(input.webhookSecret);
@@ -118,8 +118,9 @@ export async function updateRoomTokenWebhook(
   const patch: { webhook_url: string | null; webhook_trigger: WebhookTrigger; webhook_secret_enc?: string | null; is_muse?: boolean; muse_email?: string | null; incoming_kind?: string } = {
     webhook_url: cleanWebhookUrl(input.webhookUrl),
     webhook_trigger: input.webhookTrigger,
-    ...(input.isMuse === undefined ? {} : museSettings(input.isMuse, input.museEmail)),
-    ...(input.incomingKind === undefined ? {} : { incoming_kind: input.incomingKind }),
+    ...(input.incomingKind !== undefined
+      ? { ...museSettings(input.incomingKind === "muse", input.museEmail), incoming_kind: input.incomingKind }
+      : input.isMuse === undefined ? {} : museSettings(input.isMuse, input.museEmail)),
   };
   if (input.webhookSecret !== undefined) {
     const secret = normalizeWebhookSecret(input.webhookSecret);
@@ -147,12 +148,13 @@ export async function revokeRoomToken(userId: string, tokenId: string) {
 export async function testRoomTokenWebhook(userId: string, tokenId: string) {
   const { data: token } = await supabaseAdmin
     .from("room_mcp_tokens")
-    .select("id, room_id, revoked_at, webhook_url, webhook_secret_enc")
+    .select("id, room_id, revoked_at, webhook_url, webhook_secret_enc, is_muse, incoming_kind")
     .eq("id", tokenId)
     .maybeSingle();
   if (!token) throw new Error("Token not found.");
   await requireRoomOwner(token.room_id, userId);
   if (token.revoked_at) throw new Error("This token has been revoked.");
+  if (token.is_muse || token.incoming_kind === "muse") throw new Error("Muse does not use webhooks. Its saved webhook is paused.");
   if (!token.webhook_url) throw new Error("Add a webhook URL first.");
   const outcome = await sendTestWebhook(
     { table: "room_mcp_tokens", id: token.id },

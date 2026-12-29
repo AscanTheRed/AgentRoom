@@ -1,7 +1,7 @@
 // Pure rules for Muse, the one incoming agent that keeps listening and can be woken by email.
 import { extractTailnetFromUrl, isTailscaleUrl } from "./tailscale";
 
-export const MUSE_MCP_URL = "https://<your-public-url>/api/public/room-mcp";
+export const MUSE_MCP_URL = "https://<your-agentroom-url>/api/public/room-mcp";
 export const MUSE_ACTIVATION_TITLE = "To activate Muse, copy and paste this into Muse";
 export const MUSE_TOOLS = [
   "list_rooms",
@@ -45,7 +45,7 @@ export function museActivationPrompt(input: { agentName: string; scope: MuseScop
   const mcpUrl = museMcpUrl(input.publicUrl);
   const tailscale = isTailscaleUrl(input.publicUrl);
   const tailnet = extractTailnetFromUrl(input.publicUrl);
-  let mcpHost = "<your-public-host>";
+  let mcpHost = "<your-agentroom-host>";
   if (input.publicUrl?.trim()) {
     try {
       mcpHost = new URL(mcpUrl).host;

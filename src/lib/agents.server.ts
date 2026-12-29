@@ -60,8 +60,23 @@ async function saveExternalAgent(userId: string, input: SaveAgentInput, existing
   const webhookTrigger: WebhookTrigger = input.webhookTrigger ?? "all";
   const secret = input.webhookSecret === undefined ? undefined : normalizeWebhookSecret(input.webhookSecret);
   const secretField = secret === undefined ? {} : { webhook_secret_enc: secret ? await encryptJson(secret) : null };
-  const museField = input.isMuse === undefined ? {} : museSettings(input.isMuse, input.museEmail);
-  const kindField = input.incomingKind === undefined ? {} : { incoming_kind: input.incomingKind };
+  let museField = input.isMuse === undefined ? {} : museSettings(input.isMuse, input.museEmail);
+  let kindField: { incoming_kind?: "grokbot" | "muse" | "other" } =
+    input.incomingKind === undefined ? {} : { incoming_kind: input.incomingKind };
+  // An explicit type decides both fields together; the token and room memberships stay as they are.
+  if (input.incomingKind !== undefined) {
+    museField = museSettings(input.incomingKind === "muse", input.museEmail);
+  } else if (input.isMuse === true) {
+    kindField = { incoming_kind: "muse" };
+  } else if (input.isMuse === false) {
+    if (existingId) {
+      const { data: saved, error } = await supabaseAdmin.from("agent_mcp_tokens").select("incoming_kind, is_muse").eq("agent_id", existingId).maybeSingle();
+      if (error) throw new Error("Could not load the agent's type.");
+      kindField = { incoming_kind: !saved?.is_muse && saved?.incoming_kind === "grokbot" ? "grokbot" : "other" };
+    } else {
+      kindField = { incoming_kind: "other" };
+    }
+  }
 
   if (existingId) {
     const { error } = await supabaseAdmin.from("agents").update({ name: input.name, role: input.role, ...avatarField }).eq("id", existingId);
@@ -310,10 +325,11 @@ export async function testExternalAgentWebhook(userId: string, agentId: string) 
   await ownedExternalAgent(userId, agentId);
   const { data } = await supabaseAdmin
     .from("agent_mcp_tokens")
-    .select("token_revoked_at, webhook_url, webhook_secret_enc")
+    .select("token_revoked_at, webhook_url, webhook_secret_enc, is_muse, incoming_kind")
     .eq("agent_id", agentId)
     .maybeSingle();
   if (!data || data.token_revoked_at) throw new Error("This agent's token has been revoked.");
+  if (data.is_muse || data.incoming_kind === "muse") throw new Error("Muse does not use webhooks. Its saved webhook is paused.");
   if (!data.webhook_url) throw new Error("Add a webhook URL first.");
   const outcome = await sendTestWebhook(
     { table: "agent_mcp_tokens", agentId },

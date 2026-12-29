@@ -110,6 +110,29 @@ describe("MCP OAuth client branding and cached clients", () => {
     expect(JSON.stringify(body)).not.toContain("agentroom.org/agentroom-logo");
   });
 
+  it.each([
+    ["https://machine.example-tailnet.ts.net", "database"],
+    ["https://MACHINE.example-tailnet.TS.NET:8443/", "env"],
+    ["http://machine.example-tailnet.ts.net.", "database"],
+  ])("omits the logo for the private Tailscale address %s", async (publicUrl, source) => {
+    const fetchImpl = discoveryFetch();
+    vi.stubGlobal("fetch", fetchImpl);
+    getPublicUrl.mockResolvedValue({ publicUrl, source });
+    await startOAuth("mika", MCP_URL, REDIRECT_URI);
+    const body = JSON.parse(String(registrationCall(fetchImpl)?.[1]?.body)) as Record<string, unknown>;
+    expect(body).not.toHaveProperty("logo_uri");
+    expect(body["client_name"]).toBe("AgentRoom");
+  });
+
+  it("keeps the logo for a host that only resembles Tailscale", async () => {
+    const fetchImpl = discoveryFetch();
+    vi.stubGlobal("fetch", fetchImpl);
+    getPublicUrl.mockResolvedValue({ publicUrl: "https://machine.ts.net.example.com", source: "database" });
+    await startOAuth("mika", MCP_URL, REDIRECT_URI);
+    const body = JSON.parse(String(registrationCall(fetchImpl)?.[1]?.body)) as Record<string, unknown>;
+    expect(body["logo_uri"]).toBe("https://machine.ts.net.example.com/agentroom-logo.png");
+  });
+
   it("still registers, without a logo, when the public URL cannot be read", async () => {
     const fetchImpl = discoveryFetch();
     vi.stubGlobal("fetch", fetchImpl);

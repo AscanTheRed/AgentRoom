@@ -173,7 +173,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
   const [{ data: tokens }, { data: members }] = await Promise.all([
     supabaseAdmin
       .from("room_mcp_tokens")
-      .select("id, member_id, webhook_url, webhook_secret_enc, webhook_trigger, room_members(enabled)")
+      .select("id, member_id, webhook_url, webhook_secret_enc, webhook_trigger, is_muse, incoming_kind, room_members(enabled)")
       .eq("room_id", roomId)
       .is("revoked_at", null)
       .not("webhook_url", "is", null),
@@ -189,13 +189,15 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
       ? { data: [] }
       : await supabaseAdmin
           .from("agent_mcp_tokens")
-          .select("agent_id, webhook_url, webhook_secret_enc, webhook_trigger")
+          .select("agent_id, webhook_url, webhook_secret_enc, webhook_trigger, is_muse, incoming_kind")
           .in("agent_id", [...seats.keys()])
           .is("token_revoked_at", null)
           .not("webhook_url", "is", null);
 
   const targets: { memberId: string; enabled: boolean; trigger: WebhookTrigger; store: WebhookStore; url: string; secretEnc: string | null }[] = [];
   for (const t of tokens ?? []) {
+    // Muse listens on its own. Saved webhook settings stay untouched but are not used.
+    if (t.is_muse || t.incoming_kind === "muse") continue;
     targets.push({
       memberId: t.member_id,
       enabled: t.room_members.enabled,
@@ -206,6 +208,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
     });
   }
   for (const t of agentTokens ?? []) {
+    if (t.is_muse || t.incoming_kind === "muse") continue;
     const seat = seats.get(t.agent_id);
     if (!seat) continue;
     targets.push({

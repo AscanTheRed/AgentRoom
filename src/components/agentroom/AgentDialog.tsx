@@ -938,12 +938,33 @@ export function AgentDialog({
                 )}
                 {agent && <PublicUrlConfig compact idPrefix="agent-public-url" context="agent" />}
                 {nameAndRole(["companion", "advisor", "specialist"])}
-                {incomingKind === "muse" && <MuseFields idPrefix="agent" value={muse} onChange={changeMuse} emailOnly />}
                 {agent && (
-                  <p className="text-xs text-muted-foreground" data-testid="incoming-kind-label">
-                    Type: <strong className="text-foreground">{incomingKind === "muse" ? "Muse" : incomingKind === "grokbot" ? "Grok Bot" : "Other"}</strong>
-                  </p>
+                  <div className="space-y-2" data-testid="incoming-kind-label">
+                    <label htmlFor="agent-incoming-kind" className="text-sm font-medium">Incoming agent type</label>
+                    <select
+                      id="agent-incoming-kind"
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      value={incomingKind}
+                      disabled={!kindKnown}
+                      onChange={(e) => {
+                        const next = e.target.value as IncomingKind;
+                        setIncomingKind(next);
+                        setMuse((current) => ({ ...current, isMuse: next === "muse" }));
+                      }}
+                    >
+                      <option value="grokbot">Grok Bot</option>
+                      <option value="muse">Muse</option>
+                      <option value="other">Other</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                      Changing the type keeps this agent's token and room memberships.
+                      {incomingKind === "muse" && (savedHookUrl || access?.has_webhook_secret)
+                        ? " The saved webhook is paused while this agent is Muse and becomes active again if you switch back to Grok Bot or Other."
+                        : ""}
+                    </p>
+                  </div>
                 )}
+                {incomingKind === "muse" && <MuseFields idPrefix="agent" value={muse} onChange={changeMuse} emailOnly />}
                 {showWebhook && agent && (
                   <>
                     <div className="flex items-center gap-1 text-sm font-medium">

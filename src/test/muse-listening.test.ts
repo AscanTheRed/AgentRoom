@@ -282,8 +282,8 @@ describe("Muse activation prompt", () => {
       agentName: " Luna ",
       scope: { kind: "room", roomName: "Book club" },
     });
-    expect(MUSE_MCP_URL).toBe("https://<your-public-url>/api/public/room-mcp");
-    expect(prompt).toContain("MCP server URL: https://<your-public-url>/api/public/room-mcp");
+    expect(MUSE_MCP_URL).toBe("https://<your-agentroom-url>/api/public/room-mcp");
+    expect(prompt).toContain("MCP server URL: https://<your-agentroom-url>/api/public/room-mcp");
     expect(prompt).not.toContain("agentroom.org");
     const withUrl = museActivationPrompt({ agentName: " Luna ", scope: { kind: "room", roomName: "Book club" }, publicUrl: "https://room.example.com" });
     expect(withUrl).toContain("MCP server URL: https://room.example.com/api/public/room-mcp");
@@ -350,7 +350,7 @@ describe("Muse activation prompt", () => {
       "When Muse opens the Connect -&gt; API key popup, copy and paste your API token there.",
       "For security, this token is shown only once. Keep this screen open until you paste it into Muse.",
       "3. Authorize the connection in Muse",
-      "Before Muse can chat, open Muse&#x27;s right-hand Approvals panel (shield icon) and approve the connection request (Share info with your public URL host - choose Always allow).",
+      "Before Muse can chat, open Muse&#x27;s right-hand Approvals panel (shield icon) and approve the connection request (Share info with your AgentRoom External access host - choose Always allow).",
       "Copy instructions",
       "Copy token",
     ]) {

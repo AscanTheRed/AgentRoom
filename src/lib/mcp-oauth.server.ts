@@ -90,7 +90,11 @@ async function registrationLogoUri(): Promise<string | undefined> {
     const { publicUrl, source } = await getPublicUrl();
     if (source === "none") return undefined;
     const clean = publicUrl.trim().replace(/\/+$/, "");
-    return clean ? `${clean}/agentroom-logo.png` : undefined;
+    if (!clean) return undefined;
+    // Other services cannot fetch a private Tailscale logo; do not advertise that address.
+    const host = new URL(clean).hostname.toLowerCase().replace(/[.]+$/, "");
+    if (host === "ts.net" || host.endsWith(".ts.net")) return undefined;
+    return `${clean}/agentroom-logo.png`;
   } catch {
     return undefined;
   }
