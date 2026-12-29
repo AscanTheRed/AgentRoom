@@ -237,12 +237,14 @@ async function buildRemotePrompt(
     alreadyAnswered: last !== null && trigger !== null && last.created_at > trigger.created_at,
   });
   const imageMessage = ctx.runId ? await imageForRun(roomId, ctx.runId, memberId) : undefined;
+  const remoteAudience = await loadAudienceContext(roomId);
   const prompt = buildRemoteDeltaPrompt({
     roomName,
     imageMessage,
     agentMemberId: memberId,
+    members: remoteAudience.members,
     hasSpoken: last !== null,
-    messages: messagesForAgent([...(recent ?? [])].reverse(), memberId, await loadAudienceContext(roomId)),
+    messages: messagesForAgent([...(recent ?? [])].reverse(), memberId, remoteAudience),
     updatedNoteTitles: (notes ?? []).map((n) => n.title),
     blackboardRequested: pinRequested,
     extraLines,
@@ -271,6 +273,7 @@ async function callAgent(agent: AgentRow, memberId: string, roomId: string, room
   const prompt = buildAgentPrompt({
     agentMemberId: memberId,
     imageMessage,
+    members: audienceCtx.members,
     agentName: agent.name,
     agentRole: agent.role as AgentRole,
     roomName,

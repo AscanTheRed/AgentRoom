@@ -9,6 +9,7 @@ import { isRoomOwner } from "./permissions";
 import { requireMember } from "./rooms.server";
 import { buildRoomSummaryPrompt, pickSummaryAgent, type SummaryResult } from "./summary";
 import { formatMessageWithImage } from "./vision";
+import { recognitionSentence } from "./image-recognition";
 import { messagesForAgent } from "./image-audience";
 import { loadAudienceContext } from "./image-audience.server";
 
@@ -64,7 +65,7 @@ export async function summarizeRoom(userId: string, roomId: string): Promise<Sum
     supabaseAdmin.from("room_members").select("agent_id").eq("room_id", roomId).eq("kind", "agent").eq("enabled", true).order("created_at", { ascending: true }),
     supabaseAdmin
       .from("messages")
-      .select("sender_name, sender_kind, body, image_description, image_audience_member_ids, mention_member_ids")
+      .select("sender_name, sender_kind, body, image_description, image_audience_member_ids, image_recognized_member_ids, mention_member_ids")
       .eq("room_id", roomId)
       .neq("sender_kind", "system")
       .eq("human_only", false)
@@ -77,9 +78,10 @@ export async function summarizeRoom(userId: string, roomId: string): Promise<Sum
   const agentIds = (seats ?? []).flatMap((s) => (s.agent_id ? [s.agent_id] : []));
   const { data: inRoom } =
     agentIds.length === 0 ? { data: [] as ApiAgent[] } : await supabaseAdmin.from("agents").select(AGENT_FIELDS).in("id", agentIds).eq("connector", "openai_compatible");
+  const summaryAudience = await loadAudienceContext(roomId);
   const prompt = buildRoomSummaryPrompt({
     roomName: room.name,
-    messages: messagesForAgent([...(recent ?? [])].reverse(), null, await loadAudienceContext(roomId)).map((m) => ({
+    messages: messagesForAgent([...(recent ?? [])].reverse(), null, summaryAudience).map((m) => ({
       senderName: m.sender_name,
       senderKind: m.sender_kind,
       body: formatMessageWithImage({
@@ -88,6 +90,7 @@ export async function summarizeRoom(userId: string, roomId: string): Promise<Sum
         imageDescription: m.image_description,
         includeInstruction: false,
         style: "body",
+        recognitionSentence: recognitionSentence(m, null, summaryAudience.members),
       }),
     })),
     notes: (notes ?? []).map((n) => ({ title: n.title, body: n.body, authorName: n.author_name })),

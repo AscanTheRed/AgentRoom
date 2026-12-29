@@ -8,12 +8,15 @@ export function MessageImage({
   description,
   compact = false,
   audienceHint = null,
+  recognizedLabel = null,
 }: {
   imagePath: string;
   description: string | null;
   compact?: boolean;
   /** Shown to people when the image was shared only with some agents, e.g. "Only Yuki can see this". */
   audienceHint?: string | null;
+  /** Shown to people under the image, e.g. "Recognized: Ani". */
+  recognizedLabel?: string | null;
 }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [showDescription, setShowDescription] = useState(false);
@@ -46,6 +49,11 @@ export function MessageImage({
       {audienceHint && (
         <p className="text-[11px] text-muted-foreground" data-testid="image-audience-hint">
           {audienceHint}
+        </p>
+      )}
+      {recognizedLabel && (
+        <p className="text-[11px] text-muted-foreground" data-testid="image-recognized-label">
+          {recognizedLabel}
         </p>
       )}
       {description && (

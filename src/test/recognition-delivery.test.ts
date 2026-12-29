@@ -326,17 +326,17 @@ describe("recognized characters reach each recipient through the server", () => 
       const remote = await turn("yuki", image);
       expect(remote).not.toBe("MISSING");
       expect(remote).toContain(
-        "(Red is showing you an image. You are in this image. What you see: " + DESC + ")",
+        "(Red is showing you an image. You and Ani are in this image. What you see: " + DESC + ")",
       );
-      expect(count(remote, SELF)).toBe(1);
+      expect(count(remote, "You and Ani are in this image.")).toBe(1);
 
       const llm = await turn("ani", image, "run-2");
       expect(llm).toContain(
-        "(Red is showing you an image. You are in this image. What you see: " + DESC + ")",
+        "(Red is showing you an image. You and Yuki are in this image. What you see: " + DESC + ")",
       );
 
       const local = await turn("local", image, "run-3");
-      expect(local).toContain("(Red is showing you an image. What you see: " + DESC + ")");
+      expect(local).toContain("(Red is showing you an image. Yuki and Ani are in this image. What you see: " + DESC + ")");
       expect(local).not.toContain(SELF);
     },
   );
@@ -368,7 +368,7 @@ describe("recognized characters reach each recipient through the server", () => 
       expect(prompt).toContain("Red showed an image to Ani.");
     }
     const ani = await turn("ani", image);
-    expect(ani).toContain(SELF);
+    expect(ani).toContain("You and Yuki are in this image.");
     expect(ani).toContain(DESC);
   });
 
@@ -411,9 +411,9 @@ describe("recognized characters reach each recipient through the server", () => 
       sponsorId: "owner",
     };
     const yukiRead = JSON.stringify(await callTool(yuki, "read_room_messages", {}));
-    expect(yukiRead).toContain("(Red is showing you an image. What you see: " + DESC + ")");
+    expect(yukiRead).toContain("(Red is showing you an image. PUK is in this image. What you see: " + DESC + ")");
     expect(yukiRead).toContain(
-      "(Red is showing you an image. You are in this image. What you see: Secret picture of Yuki and PUK.)",
+      "(Red is showing you an image. You and PUK are in this image. What you see: Secret picture of Yuki and PUK.)",
     );
   });
 
@@ -424,7 +424,7 @@ describe("recognized characters reach each recipient through the server", () => 
     expect(other).not.toContain(SELF);
     expect(other).not.toContain("image_recognized_member_ids");
     if (restricted) expect(other).not.toContain(DESC);
-    else expect(other).toContain("(Red is showing you an image. What you see: " + DESC + ")");
+    else expect(other).toContain("(Red is showing you an image. Yuki is in this image. What you see: " + DESC + ")");
 
     tables["agent_mcp_tokens"] = [
       {
@@ -461,7 +461,7 @@ describe("recognized characters reach each recipient through the server", () => 
     else expect(history).toContain(DESC);
   });
 
-  it("keeps summaries and the Natural orchestrator neutral and omits restricted images", async () => {
+  it("names recognized agents in summaries and the Natural orchestrator, and omits restricted images", async () => {
     tables["rooms"]![0]!["turn_mode"] = "auto";
     tables["rooms"]![0]!["created_by"] = "owner";
     tables["agents"] = [
@@ -482,6 +482,7 @@ describe("recognized characters reach each recipient through the server", () => 
     await summarizeRoom("owner", roomId);
     let prompts = callOpenAiCompatible.mock.calls.map((c) => JSON.stringify(c[0])).join("\n");
     expect(prompts).toContain(DESC);
+    expect(prompts).toContain("Yuki is in this image.");
     expect(prompts).not.toContain(SELF);
     expect(prompts).not.toContain("Secret picture");
 
@@ -493,6 +494,7 @@ describe("recognized characters reach each recipient through the server", () => 
     });
     prompts = callOpenAiCompatible.mock.calls.map((c) => JSON.stringify(c[0])).join("\n");
     expect(prompts.length).toBeGreaterThan(0);
+    expect(prompts).toContain("Yuki is in this image.");
     expect(prompts).not.toContain(SELF);
     expect(prompts).not.toContain("Secret picture");
   });

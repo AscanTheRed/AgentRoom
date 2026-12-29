@@ -42,6 +42,7 @@ import { useVision } from "@/hooks/use-vision";
 import type { ProcessedImage } from "@/lib/image-client";
 import { messagesForAgent } from "@/lib/image-audience";
 import { formatMessageWithImage } from "@/lib/vision";
+import { recognitionSentence } from "@/lib/image-recognition";
 import { createBurstDebouncer, type BurstDebouncer } from "@/lib/burst-debounce";
 import { supabase } from "@/integrations/supabase/client";
 import { AUTO_NEEDS_API_AGENT } from "@/lib/auto-mode";
@@ -288,6 +289,7 @@ function RoomPage() {
           imageDescription: m.image_description,
           includeInstruction: false,
           style: "body",
+          recognitionSentence: recognitionSentence(m, null, members),
         }),
       })),
       notes: (queryClient.getQueryData(notesQuery(roomId).queryKey) ?? []).map((n) => ({ title: n.title, body: n.body, authorName: n.author_name })),

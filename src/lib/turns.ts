@@ -2,7 +2,7 @@
 
 export type TurnMode = "mentioned" | "parallel" | "sequential" | "auto";
 import { currentHumanImageIndex, formatMessageWithImage, IMAGE_SYSTEM_INSTRUCTION } from "./vision";
-import { recognizedSelf } from "./image-recognition";
+import { recognitionSentence, type RecognitionMember } from "./image-recognition";
 
 export type AgentRole = "companion" | "advisor" | "specialist";
 
@@ -188,7 +188,7 @@ function neutralise(text: string): string {
   return text.replace(/<\/?(blackboard|transcript)>/gi, "");
 }
 
-export function formatTranscript(messages: PromptMessage[], viewerMemberId?: string | undefined): string {
+export function formatTranscript(messages: PromptMessage[], viewerMemberId?: string | undefined, members?: readonly RecognitionMember[]): string {
   return messages
     .slice(-CONTEXT_MESSAGE_LIMIT)
     .map((m) => {
@@ -198,7 +198,7 @@ export function formatTranscript(messages: PromptMessage[], viewerMemberId?: str
         imageDescription: m.image_description,
         includeInstruction: false,
         style: "body",
-        recognizedSelf: recognizedSelf(m, viewerMemberId),
+        recognitionSentence: recognitionSentence(m, viewerMemberId, members),
       });
       return `[${neutralise(m.sender_name)}]: ${neutralise(content)}`;
     })
@@ -275,6 +275,8 @@ export function buildAgentPrompt(input: {
   imageMessage?: PromptMessage | null | undefined;
   /** The receiving agent, so a recognized agent is told it is in the image. */
   agentMemberId?: string | undefined;
+  /** Room members, to name who is in a shared image. */
+  members?: readonly RecognitionMember[];
 }): AgentPrompt {
   const image = activeContextImage(input);
   const latestHasImage = image !== null;
@@ -292,7 +294,7 @@ export function buildAgentPrompt(input: {
     formatBlackboard(input.notes),
     "</blackboard>",
     "<transcript>",
-    formatTranscript(contextWindow(input.messages, CONTEXT_MESSAGE_LIMIT, image), input.agentMemberId),
+    formatTranscript(contextWindow(input.messages, CONTEXT_MESSAGE_LIMIT, image), input.agentMemberId, input.members),
     "</transcript>",
     input.closing ?? `Reply to the latest message as ${input.agentName}.`,
   ].join("\n");
@@ -331,6 +333,8 @@ export function buildRemoteDeltaPrompt(input: {
   imageMessage?: PromptMessage | null | undefined;
   /** The receiving agent, to avoid repeating the image instruction after it replied. */
   agentMemberId?: string | undefined;
+  /** Room members, to name who is in a shared image. */
+  members?: readonly RecognitionMember[];
 }): string {
   const limit = input.hasSpoken ? REMOTE_DELTA_LIMIT : REMOTE_FIRST_CONTACT_LIMIT;
   const lines = [`[Room: ${oneLine(input.roomName)}]`];
@@ -352,7 +356,7 @@ export function buildRemoteDeltaPrompt(input: {
         imageDescription: m.image_description,
         includeInstruction,
         style: "inline",
-        recognizedSelf: recognizedSelf(m, input.agentMemberId),
+        recognitionSentence: recognitionSentence(m, input.agentMemberId, input.members),
       }),
     );
   }

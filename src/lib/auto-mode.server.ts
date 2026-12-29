@@ -3,7 +3,8 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { loadSecrets } from "./agent-secrets.server";
 import { formatMessageWithImage } from "./vision";
-import { messagesForAgent } from "./image-audience";
+import { recognitionSentence } from "./image-recognition";
+import { messagesForAgent, restrictedAudience } from "./image-audience";
 import { loadAudienceContext } from "./image-audience.server";
 import {
   AUTO_CONTEXT_MESSAGES,
@@ -18,6 +19,7 @@ import {
   parseAutoDecision,
   planAskEveryone,
   planAutoDecision,
+  prioritizeRecognized,
   type AutoPlan,
   serverOrchestrators,
   type AutoCandidate,
@@ -31,7 +33,7 @@ import { extractMentions, mentionsEveryone } from "./turns";
 
 export interface AutoDecisionInput {
   room: { id: string; name: string; created_by: string; auto_orchestrator_agent_id?: string | null };
-  message: { sender_kind: string; sender_member_id: string | null; body: string; mention_member_ids: string[]; created_at: string };
+  message: { id?: string; sender_kind: string; sender_member_id: string | null; body: string; mention_member_ids: string[]; created_at: string };
   /** When given, only these seats may be chosen: the ones that can take a planned turn for this message. */
   onlyMemberIds?: ReadonlySet<string>;
   /**
@@ -89,6 +91,8 @@ interface AutoContext {
   candidates: AutoCandidate[];
   history: AutoMessage[];
   mentionedIds: string[];
+  /** Agents recognized in this message's image who may be chosen. Empty when none. For a restricted image, only recognized agents inside its audience. */
+  recognizedIds: string[];
   /** The models asked for this message: only the owner's chosen one, or the Automatic order. */
   orchestrators: ApiAgent[];
   /** Whether the room has a chosen orchestrator: then nobody else is ever asked. */
@@ -124,14 +128,15 @@ async function loadAutoContext(input: AutoDecisionInput): Promise<{ plan: AutoPl
 
   const { data: recent } = await supabaseAdmin
     .from("messages")
-    .select("sender_name, sender_kind, sender_member_id, body, image_description, image_audience_member_ids, mention_member_ids")
+    .select("id, sender_name, sender_kind, sender_member_id, body, image_description, image_audience_member_ids, image_recognized_member_ids, mention_member_ids")
     .eq("room_id", room.id)
     .neq("sender_kind", "system")
     .eq("human_only", false)
     .lte("created_at", message.created_at)
     .order("created_at", { ascending: false })
     .limit(AUTO_CONTEXT_MESSAGES);
-  const history = messagesForAgent([...(recent ?? [])].reverse(), null, await loadAudienceContext(room.id));
+  const audienceCtx = await loadAudienceContext(room.id);
+  const history = messagesForAgent([...(recent ?? [])].reverse(), null, audienceCtx);
   // How much each agent has said lately: the orchestrator favors the quieter ones.
   const spoken = new Map<string, number>();
   for (const m of history) {
@@ -152,6 +157,13 @@ async function loadAutoContext(input: AutoDecisionInput): Promise<{ plan: AutoPl
   });
   // A chosen orchestrator is the only one asked; without a choice this is the Automatic order.
   const asked = orchestratorsToAsk(orchestratorAgents(inRoom, saved ?? [], room.created_by), room.auto_orchestrator_agent_id);
+  const triggerRow = message.id ? (recent ?? []).find((row) => row.id === message.id) : (recent ?? [])[0];
+  const allowed = new Set(candidates.map((c) => c.memberId));
+  let recognizedIds: string[] = [];
+  if (triggerRow?.image_description?.trim() && Array.isArray(triggerRow.image_recognized_member_ids)) {
+    const audience = restrictedAudience(triggerRow, audienceCtx);
+    recognizedIds = triggerRow.image_recognized_member_ids.filter((id) => allowed.has(id) && (audience === null || audience.includes(id)));
+  }
   return {
     context: {
       candidates,
@@ -164,9 +176,12 @@ async function loadAutoContext(input: AutoDecisionInput): Promise<{ plan: AutoPl
           imageDescription: m.image_description,
           includeInstruction: false,
           style: "body",
+          // Shared view: names, never "You". Restricted images already have their description removed.
+          recognitionSentence: recognitionSentence(m, null, audienceCtx.members),
         }),
       })),
       mentionedIds,
+      recognizedIds,
       orchestrators: asked.agents,
       explicit: asked.explicit,
     },
@@ -188,12 +203,15 @@ async function loadAutoContext(input: AutoDecisionInput): Promise<{ plan: AutoPl
 export async function decideAutoPlan(input: AutoDecisionInput): Promise<AutoDecision> {
   const loaded = await loadAutoContext(input);
   if ("plan" in loaded) return loaded.plan;
-  const { candidates, history, mentionedIds, orchestrators, explicit } = loaded.context;
+  const { candidates, history, mentionedIds, recognizedIds, orchestrators, explicit } = loaded.context;
   const known = new Set(candidates.map((c) => c.memberId));
   // Picks from a browser count only when that person's own Local LLM agent is the one asked first.
   const trusted = input.browserPicks && browserOrchestrator(orchestrators, input.browserPicks.userId) ? input.browserPicks.memberIds.filter((id) => known.has(id)) : [];
   const llm = trusted.length > 0 ? [...new Set(trusted)] : await askOrchestrator(serverOrchestrators(orchestrators), input.room.name, candidates, history);
   const plan = planAutoDecision({ candidates, mentionedIds, senderKind: input.message.sender_kind, llm });
+  if (!plan.fallback && plan.memberIds.length > 0 && recognizedIds.length > 0 && mentionedIds.length === 0) {
+    return { ...plan, memberIds: prioritizeRecognized(plan.memberIds, recognizedIds, new Set(candidates.map((c) => c.memberId))) };
+  }
   if (!plan.fallback) return plan;
   console.warn("room orchestrator unavailable, Sequential fallback for this turn", input.room.id);
   return { ...plan, fallbackNotice: sequentialFallbackNotice({ explicit, name: orchestrators[0]?.name ?? null }) };

@@ -53,4 +53,11 @@ describe("Vision UI components", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close image" }));
     expect(screen.queryByRole("dialog", { name: "Full-size shared image" })).toBeNull();
   });
+
+  it("shows the recognized label under the image", () => {
+    render(
+      <MessageImage imagePath="room-1/cat.jpg" description="A small orange cat asleep on a blue sofa." recognizedLabel="Recognized: Ani" />,
+    );
+    expect(screen.getByTestId("image-recognized-label").textContent).toBe("Recognized: Ani");
+  });
 });

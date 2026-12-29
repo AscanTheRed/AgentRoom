@@ -9,7 +9,7 @@ import { triggersAgents } from "./notices";
 import { formatMessageWithImage } from "./vision";
 import { activeImageForTrigger, type ActiveImage } from "./image-turn.server";
 import { canSeeImageDescription, messageForAgent } from "./image-audience";
-import { recognizedSelf } from "./image-recognition";
+import { recognitionSentence } from "./image-recognition";
 import { loadAudienceContext } from "./image-audience.server";
 import { holdUntilRelease, releaseScheduleFor, repliesStopped } from "./parallel-schedule.server";
 import {
@@ -297,7 +297,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
         imageDescription: viewed.image_description,
         includeInstruction: false,
         style: "body",
-        recognizedSelf: recognizedSelf(viewed, target.memberId),
+        recognitionSentence: recognitionSentence(viewed, target.memberId, audienceCtx.members),
       });
       return {
         id: m.id,
@@ -328,7 +328,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
             imageDescription: seen.image_description,
             includeInstruction: includeImageInstruction,
             style: "body",
-            recognizedSelf: recognizedSelf(seen, target.memberId),
+            recognitionSentence: recognitionSentence(seen, target.memberId, audienceCtx.members),
           }),
           ...(seen.image_description ? { image_description: seen.image_description } : {}),
           created_at: message.created_at,

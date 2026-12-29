@@ -183,6 +183,8 @@ export function formatMessageWithImage(input: {
   style: "inline" | "body";
   /** True only when this recipient was recognized in the image. Never set on shared paths. */
   recognizedSelf?: boolean;
+  /** Sentence such as "Ani is in this image." Built per recipient. */
+  recognitionSentence?: string;
 }): string {
   const desc = input.imageDescription?.trim() ? neutraliseDescription(input.imageDescription) : "";
   const body = input.body;
@@ -190,7 +192,8 @@ export function formatMessageWithImage(input: {
   if (!desc) {
     return input.style === "inline" ? `${sender}: ${body}` : body;
   }
-  const seen = input.recognizedSelf ? " You are in this image." : "";
+  const clause = input.recognitionSentence ?? (input.recognizedSelf ? "You are in this image." : "");
+  const seen = clause ? ` ${clause}` : "";
   const imageLine = `(${sender} is showing you an image.${seen} What you see: ${desc})`;
   const lines: string[] = [];
   if (input.style === "inline") {

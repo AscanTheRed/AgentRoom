@@ -16,7 +16,7 @@ import { everyoneMentionIds, extractMentions, extractPinnedNote, isPushPending, 
 import { agentReadable } from "./notices";
 import { currentHumanImageIndex, formatMessageWithImage } from "./vision";
 import { messageForAgent } from "./image-audience";
-import { recognizedSelf } from "./image-recognition";
+import { recognitionSentence } from "./image-recognition";
 import { loadAudienceContext } from "./image-audience.server";
 import { dispatchRoomWebhooks } from "./webhooks.server";
 
@@ -214,7 +214,7 @@ export async function callTool(caller: Caller, name: string, args: unknown, ctx:
               imageDescription: image_description,
               includeInstruction: i === imageIdx,
               style: "body",
-              recognizedSelf: recognizedSelf({ image_description, image_recognized_member_ids }, seat.memberId),
+              recognitionSentence: recognitionSentence({ image_description, image_recognized_member_ids }, seat.memberId, audienceCtx.members),
             }),
             ...(image_description ? { image_description } : {}),
           }));
@@ -428,7 +428,7 @@ export async function callTool(caller: Caller, name: string, args: unknown, ctx:
               imageDescription: m.image_description,
               includeInstruction: i === lastImageIdx,
               style: "body",
-              recognizedSelf: recognizedSelf(m, seat.memberId),
+              recognitionSentence: recognitionSentence(m, seat.memberId, waitAudienceCtx.members),
             }),
             ...(m.image_description ? { image_description: m.image_description } : {}),
             created_at: m.created_at,

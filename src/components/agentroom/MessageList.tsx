@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ParticipantAvatar } from "./Avatar";
 import { Markdown, RoleBadge } from "./bits";
 import { MessageImage } from "./MessageImage";
+import { recognizedLabel } from "@/lib/image-recognition";
 import { imageAudienceHint } from "@/lib/image-audience";
 
 type Message = Tables<"messages">;
@@ -60,7 +61,7 @@ function Bubble({ message, own, avatar, accent, illustrated, members }: { messag
         )}
         style={accent ? { borderLeftColor: accent } : undefined}
       >
-        {message.image_path && <MessageImage imagePath={message.image_path} description={message.image_description} audienceHint={imageAudienceHint(message, { members })} />}
+        {message.image_path && <MessageImage imagePath={message.image_path} description={message.image_description} audienceHint={imageAudienceHint(message, { members })} recognizedLabel={recognizedLabel(message, members)} />}
         {message.body.trim().length > 0 && <Markdown>{message.body}</Markdown>}
       </div>
       </div>
