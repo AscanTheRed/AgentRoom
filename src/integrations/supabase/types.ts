@@ -505,6 +505,7 @@ export type Database = {
           image_description: string | null
           image_mime: string | null
           image_path: string | null
+          image_audience_member_ids: string[] | null
           mention_member_ids: string[]
           release_delays_ms: Json | null
           room_id: string
@@ -527,6 +528,7 @@ export type Database = {
           image_description?: string | null
           image_mime?: string | null
           image_path?: string | null
+          image_audience_member_ids?: string[] | null
           mention_member_ids?: string[]
           release_delays_ms?: Json | null
           room_id: string

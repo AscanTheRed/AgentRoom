@@ -40,6 +40,7 @@ import { useRoundDriver } from "@/hooks/use-round-driver";
 import { useRunDriver } from "@/hooks/use-run-driver";
 import { useVision } from "@/hooks/use-vision";
 import type { ProcessedImage } from "@/lib/image-client";
+import { messagesForAgent } from "@/lib/image-audience";
 import { formatMessageWithImage } from "@/lib/vision";
 import { createBurstDebouncer, type BurstDebouncer } from "@/lib/burst-debounce";
 import { supabase } from "@/integrations/supabase/client";
@@ -278,7 +279,7 @@ function RoomPage() {
     const [result, rows] = await Promise.all([summarize({ data: { roomId } }), fetchAllRoomMessages(roomId)]);
     const input = {
       roomName: room.name,
-      messages: rows.map((m) => ({
+      messages: messagesForAgent(rows, null, { roomKind: room.kind, members }).map((m) => ({
         senderName: m.sender_name,
         senderKind: m.sender_kind,
         body: formatMessageWithImage({

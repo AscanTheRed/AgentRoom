@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { ParticipantAvatar } from "../Avatar";
 import { connectorLabel, Markdown, RoleBadge } from "../bits";
 import { MessageImage } from "../MessageImage";
+import { imageAudienceHint } from "@/lib/image-audience";
 
 type Message = Tables<"messages">;
 type Member = Tables<"room_members">;
@@ -184,7 +185,7 @@ export function MobileMessageList({
                       {m.sender_kind === "external" && <Plug className="size-3 shrink-0 text-muted-foreground" aria-label="Incoming agent" />}
                     </div>
                   )}
-                  {m.image_path && <MessageImage imagePath={m.image_path} description={m.image_description} compact />}
+                  {m.image_path && <MessageImage imagePath={m.image_path} description={m.image_description} compact audienceHint={imageAudienceHint(m, { members })} />}
                   {m.body.trim().length > 0 && <Markdown className={textSizeClass}>{m.body}</Markdown>}
                   <div className="mt-0.5 flex items-center justify-end gap-1.5">
                     {m.human_only && <span className="rounded-full bg-muted px-1.5 py-px font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Human only</span>}

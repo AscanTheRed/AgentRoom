@@ -7,10 +7,13 @@ export function MessageImage({
   imagePath,
   description,
   compact = false,
+  audienceHint = null,
 }: {
   imagePath: string;
   description: string | null;
   compact?: boolean;
+  /** Shown to people when the image was shared only with some agents, e.g. "Only Yuki can see this". */
+  audienceHint?: string | null;
 }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [showDescription, setShowDescription] = useState(false);
@@ -40,6 +43,11 @@ export function MessageImage({
           className={cn("block max-w-full cursor-zoom-in object-contain transition-opacity group-hover:opacity-95", compact ? "max-h-56" : "max-h-72")}
         />
       </button>
+      {audienceHint && (
+        <p className="text-[11px] text-muted-foreground" data-testid="image-audience-hint">
+          {audienceHint}
+        </p>
+      )}
       {description && (
         <div className="max-w-md">
           <button

@@ -83,6 +83,7 @@ function message(fields: Partial<Message> & { id: string; body: string }): Messa
     image_description: null,
     image_mime: null,
     image_path: null,
+    image_audience_member_ids: null,
     mention_member_ids: [],
     release_delays_ms: null,
     room_id: "room-1",

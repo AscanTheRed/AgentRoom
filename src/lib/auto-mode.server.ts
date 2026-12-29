@@ -3,6 +3,8 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { loadSecrets } from "./agent-secrets.server";
 import { formatMessageWithImage } from "./vision";
+import { messagesForAgent } from "./image-audience";
+import { loadAudienceContext } from "./image-audience.server";
 import {
   AUTO_CONTEXT_MESSAGES,
   AUTO_MAX_ATTEMPTS,
@@ -122,14 +124,14 @@ async function loadAutoContext(input: AutoDecisionInput): Promise<{ plan: AutoPl
 
   const { data: recent } = await supabaseAdmin
     .from("messages")
-    .select("sender_name, sender_kind, sender_member_id, body, image_description")
+    .select("sender_name, sender_kind, sender_member_id, body, image_description, image_audience_member_ids, mention_member_ids")
     .eq("room_id", room.id)
     .neq("sender_kind", "system")
     .eq("human_only", false)
     .lte("created_at", message.created_at)
     .order("created_at", { ascending: false })
     .limit(AUTO_CONTEXT_MESSAGES);
-  const history = [...(recent ?? [])].reverse();
+  const history = messagesForAgent([...(recent ?? [])].reverse(), null, await loadAudienceContext(room.id));
   // How much each agent has said lately: the orchestrator favors the quieter ones.
   const spoken = new Map<string, number>();
   for (const m of history) {

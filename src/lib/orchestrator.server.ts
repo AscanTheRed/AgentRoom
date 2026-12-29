@@ -55,6 +55,8 @@ import {
 import { holdUntilRelease } from "./parallel-schedule.server";
 import { dispatchRoomWebhooks, enabledAgentCount, nonHumanStreak, releaseSequentialTurn } from "./webhooks.server";
 import { imageForRun } from "./image-turn.server";
+import { messageForAgent, messagesForAgent } from "./image-audience";
+import { loadAudienceContext } from "./image-audience.server";
 
 export { DEFAULT_BASE_URL };
 /** How many replies of a parallel run one caller produces at the same time. */
@@ -191,7 +193,7 @@ async function buildRemotePrompt(
     .maybeSingle();
   let recentQuery = supabaseAdmin
     .from("messages")
-    .select("id, sender_kind, sender_member_id, sender_name, body, image_description")
+    .select("id, sender_kind, sender_member_id, sender_name, body, image_description, image_audience_member_ids, mention_member_ids")
     .eq("room_id", roomId)
     .neq("sender_kind", "system")
     .eq("human_only", false)
@@ -240,7 +242,7 @@ async function buildRemotePrompt(
     imageMessage,
     agentMemberId: memberId,
     hasSpoken: last !== null,
-    messages: [...(recent ?? [])].reverse(),
+    messages: messagesForAgent([...(recent ?? [])].reverse(), memberId, await loadAudienceContext(roomId)),
     updatedNoteTitles: (notes ?? []).map((n) => n.title),
     blackboardRequested: pinRequested,
     extraLines,
@@ -259,18 +261,20 @@ async function callAgent(agent: AgentRow, memberId: string, roomId: string, room
   }
   const [{ data: notes }, { data: recent }, push] = await Promise.all([
     supabaseAdmin.from("blackboard_notes").select("title, body, author_name").eq("room_id", roomId).order("updated_at", { ascending: false }).limit(30),
-    supabaseAdmin.from("messages").select("id, sender_kind, sender_member_id, sender_name, body, image_description").eq("room_id", roomId).neq("sender_kind", "system").eq("human_only", false).order("created_at", { ascending: false }).limit(CONTEXT_MESSAGE_LIMIT),
+    supabaseAdmin.from("messages").select("id, sender_kind, sender_member_id, sender_name, body, image_description, image_audience_member_ids, mention_member_ids").eq("room_id", roomId).neq("sender_kind", "system").eq("human_only", false).order("created_at", { ascending: false }).limit(CONTEXT_MESSAGE_LIMIT),
     pendingPush(roomId, memberId),
   ]);
   const instructions = [...(push ? [pushedNotice(push.by)] : []), ...(ctx.round ? roundInstructions(ctx.round) : [])];
-  const imageMessage = ctx.runId ? await imageForRun(roomId, ctx.runId, memberId) : undefined;
+  const audienceCtx = await loadAudienceContext(roomId);
+  const runImage = ctx.runId ? await imageForRun(roomId, ctx.runId, memberId) : undefined;
+  const imageMessage = runImage ? messageForAgent(runImage, memberId, audienceCtx) : runImage;
   const prompt = buildAgentPrompt({
     imageMessage,
     agentName: agent.name,
     agentRole: agent.role as AgentRole,
     roomName,
     notes: notes ?? [],
-    messages: [...(recent ?? [])].reverse(),
+    messages: messagesForAgent([...(recent ?? [])].reverse(), memberId, audienceCtx),
     instructions,
     ...(ctx.round ? { closing: (recent ?? []).length > 0 ? `Continue the conversation as ${agent.name}.` : `Open the conversation as ${agent.name}.` } : {}),
   });

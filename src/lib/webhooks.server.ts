@@ -8,6 +8,8 @@ import { wakeSleepingMuse } from "./muse.server";
 import { triggersAgents } from "./notices";
 import { formatMessageWithImage } from "./vision";
 import { activeImageForTrigger, type ActiveImage } from "./image-turn.server";
+import { canSeeImageDescription, messageForAgent } from "./image-audience";
+import { loadAudienceContext } from "./image-audience.server";
 import { holdUntilRelease, releaseScheduleFor, repliesStopped } from "./parallel-schedule.server";
 import {
   countNonHumanStreak,
@@ -149,7 +151,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
   const [{ data: message }, { data: room }] = await Promise.all([
     supabaseAdmin
       .from("messages")
-      .select("id, room_id, seq, sender_kind, human_only, sender_member_id, sender_name, sender_role, body, image_description, created_at, run_id, release_delays_ms")
+      .select("id, room_id, seq, sender_kind, human_only, sender_member_id, sender_name, sender_role, body, image_description, image_audience_member_ids, mention_member_ids, created_at, run_id, release_delays_ms")
       .eq("id", messageId)
       .maybeSingle(),
     supabaseAdmin.from("rooms").select("id, name, kind, turn_mode, max_auto_turns, room_type, blackboard_pushed_at, blackboard_pushed_by_name").eq("id", roomId).maybeSingle(),
@@ -231,12 +233,12 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
   );
 
   // One recent-history read per message, shared by every target. A failed read must not stop delivery.
-  let recentMessages: { id: string; seq: number; sender_kind: string; sender_name: string; body: string; created_at: string }[] = [];
+  let recentRows: NonNullable<typeof message>[] = [];
   if (deliveries.length > 0) {
     try {
       let query = supabaseAdmin
         .from("messages")
-        .select("id, seq, sender_kind, sender_name, body, image_description, created_at")
+        .select("id, seq, sender_kind, sender_name, body, image_description, image_audience_member_ids, mention_member_ids, created_at")
         .eq("room_id", roomId)
         .eq("human_only", false);
       // Sequential turn announcements carry the message that started the run; the history must
@@ -246,24 +248,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
         .order("seq", { ascending: false })
         .limit(RECENT_MESSAGES_LIMIT);
       if (!error) {
-        recentMessages = (recent ?? []).reverse().map((m) => {
-          const fullBody = formatMessageWithImage({
-            senderName: m.sender_name,
-            body: m.body,
-            imageDescription: m.image_description,
-            includeInstruction: false,
-            style: "body",
-          });
-          return {
-            id: m.id,
-            seq: m.seq,
-            sender_kind: m.sender_kind,
-            sender_name: m.sender_name,
-            body: fullBody.length > RECENT_BODY_LIMIT ? `${fullBody.slice(0, RECENT_BODY_LIMIT)}…` : fullBody,
-            ...(m.image_description ? { image_description: m.image_description } : {}),
-            created_at: m.created_at,
-          };
-        });
+        recentRows = [...(recent ?? [])].reverse() as NonNullable<typeof message>[];
       }
     } catch {
       // Best effort: send with an empty recent_messages array.
@@ -297,7 +282,31 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
   const send = async ({ target, mentioned }: (typeof deliveries)[number], delayed = false): Promise<void> => {
     const withPush = push !== null && owed.has(target.memberId);
     const imageState = delayed ? await loadImageState() : initialImageState;
-    const includeImageInstruction = imageState !== null && !imageState.replied.has(target.memberId);
+    const audienceCtx = await loadAudienceContext(roomId);
+    const seen = messageForAgent(message, target.memberId, audienceCtx);
+    const includeImageInstruction =
+      imageState !== null &&
+      !imageState.replied.has(target.memberId) &&
+      canSeeImageDescription(message, target.memberId, audienceCtx);
+    const recentMessages = recentRows.map((m) => {
+      const viewed = messageForAgent(m, target.memberId, audienceCtx);
+      const fullBody = formatMessageWithImage({
+        senderName: viewed.sender_name,
+        body: viewed.body,
+        imageDescription: viewed.image_description,
+        includeInstruction: false,
+        style: "body",
+      });
+      return {
+        id: m.id,
+        seq: m.seq,
+        sender_kind: m.sender_kind,
+        sender_name: m.sender_name,
+        body: fullBody.length > RECENT_BODY_LIMIT ? `${fullBody.slice(0, RECENT_BODY_LIMIT)}…` : fullBody,
+        ...(viewed.image_description ? { image_description: viewed.image_description } : {}),
+        created_at: m.created_at,
+      };
+    });
     const outcome = await deliver(
       target.store,
       target.url,
@@ -312,13 +321,13 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
           sender_name: message.sender_name,
           sender_role: message.sender_role,
           body: formatMessageWithImage({
-            senderName: message.sender_name,
-            body: message.body,
-            imageDescription: message.image_description,
+            senderName: seen.sender_name,
+            body: seen.body,
+            imageDescription: seen.image_description,
             includeInstruction: includeImageInstruction,
             style: "body",
           }),
-          ...(message.image_description ? { image_description: message.image_description } : {}),
+          ...(seen.image_description ? { image_description: seen.image_description } : {}),
           created_at: message.created_at,
         },
         mentioned,

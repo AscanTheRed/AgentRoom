@@ -10,6 +10,7 @@ import { switchToAgentOnly, switchToHuman } from "./room-type.server";
 import { humanOnlyNotice, MENTION_AN_AGENT_NOTICE, needsMentionNotice, turnModeNotice } from "./notices";
 import { byRoomOrder, clampAutoTurns, drawParallelSchedule, everyoneMentionIds, extractMentions, mentionedOnlyRoom, newRoomMaxRounds, newRoomTurnMode, planAgentOrder, type TurnMode } from "./turns";
 import { dispatchRoomWebhooks } from "./webhooks.server";
+import { imageAudienceAtSave } from "./image-audience";
 import { cleanVisionDescription } from "./vision";
 import { deleteRoomChatImages, saveChatImage } from "./vision.server";
 
@@ -318,7 +319,7 @@ export async function sendMessage(
   // a person's @mention of enabled agents makes only those agents answer that message.
   const trimmedBody = body.trim();
   if (!trimmedBody && !image) throw new Error("Write a message or attach an image.");
-  let imageFields: { image_path?: string; image_mime?: string; image_description?: string } = {};
+  let imageFields: { image_path?: string; image_mime?: string; image_description?: string; image_audience_member_ids?: string[] | null } = {};
   if (image) {
     const description = cleanVisionDescription(image.description);
     if (!description) throw new Error("Could not describe the image. Please try again.");
@@ -328,6 +329,16 @@ export async function sendMessage(
   // Mentions and @everyone are computed ONLY from the human's own text, never from image_description.
   const everyoneIds = mentionedOnlyRoom(room) ? everyoneMentionIds(trimmedBody, others, me.id) : [];
   const mentionedIds = [...new Set([...extractMentions(trimmedBody, others), ...everyoneIds])];
+  if (image) {
+    // Only real @mentions of agents in the human's own text restrict an image; @everyone and 1:1 rooms do not.
+    imageFields.image_audience_member_ids = imageAudienceAtSave({
+      hasImage: true,
+      roomKind: room?.kind,
+      body: trimmedBody,
+      mentionedIds: extractMentions(trimmedBody, others),
+      members: others,
+    });
+  }
   const { data, error } = await supabaseAdmin
     .from("messages")
     .insert({

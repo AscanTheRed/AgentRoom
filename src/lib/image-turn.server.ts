@@ -1,7 +1,9 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { PromptMessage } from "./turns";
+import { canSeeImageDescription } from "./image-audience";
+import { loadAudienceContext } from "./image-audience.server";
 
-const FIELDS = "id, seq, sender_kind, sender_name, body, image_description, human_only";
+const FIELDS = "id, seq, sender_kind, sender_name, body, image_description, image_audience_member_ids, mention_member_ids, human_only";
 
 export interface ActiveImage {
   message: PromptMessage;
@@ -54,6 +56,8 @@ export async function activeImageForTrigger(
       sender_name: image.sender_name,
       body: image.body,
       image_description: image.image_description,
+      image_audience_member_ids: image.image_audience_member_ids,
+      mention_member_ids: image.mention_member_ids,
     },
     replied: new Set(
       (replies ?? []).flatMap((r) => (r.sender_member_id ? [r.sender_member_id] : [])),
@@ -75,5 +79,8 @@ export async function imageForRun(
   if (!run?.trigger_message_id) return null;
   const active = await activeImageForTrigger(roomId, run.trigger_message_id);
   if (!active || active.replied.has(memberId)) return null;
+  // A restricted image only gets its reaction instruction for agents in its audience.
+  const ctx = await loadAudienceContext(roomId);
+  if (!canSeeImageDescription(active.message, memberId, ctx)) return null;
   return active.message;
 }

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ParticipantAvatar } from "./Avatar";
 import { Markdown, RoleBadge } from "./bits";
 import { MessageImage } from "./MessageImage";
+import { imageAudienceHint } from "@/lib/image-audience";
 
 type Message = Tables<"messages">;
 type Member = Tables<"room_members">;
@@ -20,7 +21,7 @@ const ROLE_EDGE: Record<string, string> = {
 /** Backing behind small text when an illustrated atmosphere sits under the messages. */
 const PILL = "rounded-full bg-background/80 px-2.5 py-0.5 backdrop-blur-xs";
 
-function Bubble({ message, own, avatar, accent, illustrated }: { message: Message; own: boolean; avatar: string | null; accent: string | null; illustrated: boolean }) {
+function Bubble({ message, own, avatar, accent, illustrated, members }: { message: Message; own: boolean; avatar: string | null; accent: string | null; illustrated: boolean; members: Member[] }) {
   if (message.sender_kind === "system") {
     return (
       <div role="status" className={cn(
@@ -59,7 +60,7 @@ function Bubble({ message, own, avatar, accent, illustrated }: { message: Messag
         )}
         style={accent ? { borderLeftColor: accent } : undefined}
       >
-        {message.image_path && <MessageImage imagePath={message.image_path} description={message.image_description} />}
+        {message.image_path && <MessageImage imagePath={message.image_path} description={message.image_description} audienceHint={imageAudienceHint(message, { members })} />}
         {message.body.trim().length > 0 && <Markdown>{message.body}</Markdown>}
       </div>
       </div>
@@ -112,6 +113,7 @@ export function MessageList({
             avatar={(m.sender_member_id && avatars.get(m.sender_member_id)) || null}
             accent={(m.sender_member_id && accents.get(m.sender_member_id)) || null}
             illustrated={illustrated}
+            members={members}
           />
         ))}
         {typing.length > 0 && (

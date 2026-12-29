@@ -9,6 +9,8 @@ import { isRoomOwner } from "./permissions";
 import { requireMember } from "./rooms.server";
 import { buildRoomSummaryPrompt, pickSummaryAgent, type SummaryResult } from "./summary";
 import { formatMessageWithImage } from "./vision";
+import { messagesForAgent } from "./image-audience";
+import { loadAudienceContext } from "./image-audience.server";
 
 const ROOM_MESSAGE_LIMIT = 400;
 const AGENT_FIELDS = "id, name, connector, base_url, model";
@@ -62,7 +64,7 @@ export async function summarizeRoom(userId: string, roomId: string): Promise<Sum
     supabaseAdmin.from("room_members").select("agent_id").eq("room_id", roomId).eq("kind", "agent").eq("enabled", true).order("created_at", { ascending: true }),
     supabaseAdmin
       .from("messages")
-      .select("sender_name, sender_kind, body, image_description")
+      .select("sender_name, sender_kind, body, image_description, image_audience_member_ids, mention_member_ids")
       .eq("room_id", roomId)
       .neq("sender_kind", "system")
       .eq("human_only", false)
@@ -77,7 +79,7 @@ export async function summarizeRoom(userId: string, roomId: string): Promise<Sum
     agentIds.length === 0 ? { data: [] as ApiAgent[] } : await supabaseAdmin.from("agents").select(AGENT_FIELDS).in("id", agentIds).eq("connector", "openai_compatible");
   const prompt = buildRoomSummaryPrompt({
     roomName: room.name,
-    messages: [...(recent ?? [])].reverse().map((m) => ({
+    messages: messagesForAgent([...(recent ?? [])].reverse(), null, await loadAudienceContext(roomId)).map((m) => ({
       senderName: m.sender_name,
       senderKind: m.sender_kind,
       body: formatMessageWithImage({

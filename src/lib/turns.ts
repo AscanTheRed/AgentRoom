@@ -178,6 +178,8 @@ export interface PromptMessage {
   sender_name: string;
   body: string;
   image_description?: string | null | undefined;
+  image_audience_member_ids?: string[] | null | undefined;
+  mention_member_ids?: string[] | null | undefined;
 }
 
 function neutralise(text: string): string {
