@@ -7,6 +7,7 @@ import { decryptJson } from "./crypto.server";
 import { wakeSleepingMuse } from "./muse.server";
 import { triggersAgents } from "./notices";
 import { formatMessageWithImage } from "./vision";
+import { activeImageForTrigger, type ActiveImage } from "./image-turn.server";
 import { holdUntilRelease, releaseScheduleFor, repliesStopped } from "./parallel-schedule.server";
 import {
   countNonHumanStreak,
@@ -281,8 +282,22 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
   // One read for every target of this message, including webhooks held until their release time.
   const mcpEndpoint = deliveries.length > 0 ? await savedMcpEndpoint() : null;
 
-  const send = async ({ target, mentioned }: (typeof deliveries)[number]): Promise<void> => {
+  // The announced message is the run's trigger, also for later Sequential and Natural turns.
+  // Drop the image instruction once a newer human message arrived or this agent already answered.
+  const loadImageState = async (): Promise<ActiveImage | null> => {
+    if (!message.image_description?.trim() || deliveries.length === 0) return null;
+    try {
+      return await activeImageForTrigger(roomId, message.id);
+    } catch {
+      return { message: { sender_name: message.sender_name, body: message.body }, replied: new Set<string>() };
+    }
+  };
+  const initialImageState = await loadImageState();
+
+  const send = async ({ target, mentioned }: (typeof deliveries)[number], delayed = false): Promise<void> => {
     const withPush = push !== null && owed.has(target.memberId);
+    const imageState = delayed ? await loadImageState() : initialImageState;
+    const includeImageInstruction = imageState !== null && !imageState.replied.has(target.memberId);
     const outcome = await deliver(
       target.store,
       target.url,
@@ -300,7 +315,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
             senderName: message.sender_name,
             body: message.body,
             imageDescription: message.image_description,
-            includeInstruction: Boolean(message.image_description?.trim()),
+            includeInstruction: includeImageInstruction,
             style: "body",
           }),
           ...(message.image_description ? { image_description: message.image_description } : {}),

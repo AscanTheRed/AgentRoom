@@ -54,6 +54,7 @@ import {
 } from "./turns";
 import { holdUntilRelease } from "./parallel-schedule.server";
 import { dispatchRoomWebhooks, enabledAgentCount, nonHumanStreak, releaseSequentialTurn } from "./webhooks.server";
+import { imageForRun } from "./image-turn.server";
 
 export { DEFAULT_BASE_URL };
 /** How many replies of a parallel run one caller produces at the same time. */
@@ -190,7 +191,7 @@ async function buildRemotePrompt(
     .maybeSingle();
   let recentQuery = supabaseAdmin
     .from("messages")
-    .select("sender_name, body, image_description")
+    .select("id, sender_kind, sender_member_id, sender_name, body, image_description")
     .eq("room_id", roomId)
     .neq("sender_kind", "system")
     .eq("human_only", false)
@@ -233,8 +234,11 @@ async function buildRemotePrompt(
     onlyPlanned: planned.length > 0 && planned.every((id) => id === memberId),
     alreadyAnswered: last !== null && trigger !== null && last.created_at > trigger.created_at,
   });
+  const imageMessage = ctx.runId ? await imageForRun(roomId, ctx.runId, memberId) : undefined;
   const prompt = buildRemoteDeltaPrompt({
     roomName,
+    imageMessage,
+    agentMemberId: memberId,
     hasSpoken: last !== null,
     messages: [...(recent ?? [])].reverse(),
     updatedNoteTitles: (notes ?? []).map((n) => n.title),
@@ -255,11 +259,13 @@ async function callAgent(agent: AgentRow, memberId: string, roomId: string, room
   }
   const [{ data: notes }, { data: recent }, push] = await Promise.all([
     supabaseAdmin.from("blackboard_notes").select("title, body, author_name").eq("room_id", roomId).order("updated_at", { ascending: false }).limit(30),
-    supabaseAdmin.from("messages").select("sender_name, body, image_description").eq("room_id", roomId).neq("sender_kind", "system").eq("human_only", false).order("created_at", { ascending: false }).limit(CONTEXT_MESSAGE_LIMIT),
+    supabaseAdmin.from("messages").select("id, sender_kind, sender_member_id, sender_name, body, image_description").eq("room_id", roomId).neq("sender_kind", "system").eq("human_only", false).order("created_at", { ascending: false }).limit(CONTEXT_MESSAGE_LIMIT),
     pendingPush(roomId, memberId),
   ]);
   const instructions = [...(push ? [pushedNotice(push.by)] : []), ...(ctx.round ? roundInstructions(ctx.round) : [])];
+  const imageMessage = ctx.runId ? await imageForRun(roomId, ctx.runId, memberId) : undefined;
   const prompt = buildAgentPrompt({
+    imageMessage,
     agentName: agent.name,
     agentRole: agent.role as AgentRole,
     roomName,

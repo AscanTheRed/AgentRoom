@@ -463,7 +463,7 @@ export function AgentDialog({
               ...(agent?.id ? { agentId: agent.id } : {}),
               baseUrl: trimmedBase,
               model: trimmedModel,
-              localRunner: runner,
+              runner,
               ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
             },
           }).then((r) => r.vision);
@@ -928,15 +928,6 @@ export function AgentDialog({
                 </p>
               )}
             </div>
-            {nameAndRole(["companion", "advisor", "specialist"])}
-            <div className="space-y-2">
-              {field("agent-prompt", "System prompt", <p>Standing instructions for this agent: who it is and how it should answer. Sent with every reply it writes.</p>)}
-              <Textarea id="agent-prompt" rows={4} value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} placeholder="You are a patient advisor who explains concepts clearly…" aria-describedby="agent-prompt-hint" />
-              <p id="agent-prompt-hint" className="text-xs text-muted-foreground">
-                Defines this agent's character, persona and instructions when it speaks in a room. You can leave it blank if you only use this agent as a room's Natural orchestrator: AgentRoom then
-                uses its own built-in routing prompt.
-              </p>
-            </div>
             <label className="flex cursor-pointer items-start gap-2 text-sm">
               <Checkbox className="mt-0.5" checked={supportsVision ?? (detectedVision === true)} onCheckedChange={(v) => setSupportsVision(v === true)} />
               <span>
@@ -949,6 +940,15 @@ export function AgentDialog({
                 <span className="block text-xs text-muted-foreground">Can describe images you share in chat so every agent in the room can react to them.</span>
               </span>
             </label>
+            {nameAndRole(["companion", "advisor", "specialist"])}
+            <div className="space-y-2">
+              {field("agent-prompt", "System prompt", <p>Standing instructions for this agent: who it is and how it should answer. Sent with every reply it writes.</p>)}
+              <Textarea id="agent-prompt" rows={4} value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} placeholder="You are a patient advisor who explains concepts clearly…" aria-describedby="agent-prompt-hint" />
+              <p id="agent-prompt-hint" className="text-xs text-muted-foreground">
+                Defines this agent's character, persona and instructions when it speaks in a room. You can leave it blank if you only use this agent as a room's Natural orchestrator: AgentRoom then
+                uses its own built-in routing prompt.
+              </p>
+            </div>
             {isLocal ? (
               <>
                 <label className="flex cursor-pointer items-start gap-2 text-sm">

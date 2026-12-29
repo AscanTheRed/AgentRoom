@@ -101,6 +101,15 @@ export function parseImageDataUrl(dataUrl: string): { bytes: Uint8Array; mime: A
   return { bytes, mime };
 }
 
+/** Index of the latest human message whose image is still current, or -1. Messages are oldest first. */
+export function currentHumanImageIndex(messages: readonly { sender_kind?: string | undefined; image_description?: string | null | undefined }[]): number {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]!;
+    if (m.sender_kind === "user") return m.image_description?.trim() ? i : -1;
+  }
+  return -1;
+}
+
 /** Neutralizes prompt-structure tags and flattens whitespace so descriptions cannot inject XML delimiters. */
 export function neutraliseDescription(text: string): string {
   return text

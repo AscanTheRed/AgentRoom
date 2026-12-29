@@ -126,7 +126,7 @@ describe("agent-facing image message formatting", () => {
     expect(bodyOnly).toBe("(Red is showing you an image. What you see: a steaming mug of coffee)");
   });
 
-  it("wires buildRemoteDeltaPrompt and buildAgentPrompt with instruction only for latest image", () => {
+  it("wires buildRemoteDeltaPrompt and buildAgentPrompt with instruction only for the image being answered", () => {
     const delta = buildRemoteDeltaPrompt({
       roomName: "Studio",
       hasSpoken: true,
@@ -269,5 +269,43 @@ describe("vision describer priority and auto-detection", () => {
       fetchImpl: fetchMock,
     });
     expect(detected).toBe(true);
+  });
+});
+
+describe("LM Studio v1 model identifiers", () => {
+  const payload = {
+    models: [
+      {
+        type: "llm",
+        publisher: "deepseek",
+        key: "deepseek-r1",
+        display_name: "DeepSeek R1",
+        loaded_instances: [],
+        capabilities: { vision: false, trained_for_tool_use: true },
+      },
+      {
+        type: "llm",
+        publisher: "google",
+        key: "google/gemma-4-26b-a4b",
+        display_name: "Gemma 4 26B A4B",
+        loaded_instances: [
+          { id: "my-vision-model", config: { context_length: 4096 } },
+          { id: "google/gemma-4-26b-a4b:2", config: { context_length: 8192 } },
+        ],
+        capabilities: { vision: true, trained_for_tool_use: true },
+        variants: ["google/gemma-4-26b-a4b@q4_k_m"],
+        selected_variant: "google/gemma-4-26b-a4b@q4_k_m",
+      },
+      { type: "embedding", key: "text-embedding-nomic", loaded_instances: [] },
+    ],
+  };
+
+  it("matches model keys and custom loaded instance IDs to capabilities.vision", () => {
+    expect(detectLmStudioVisionFromV1(payload, "google/gemma-4-26b-a4b")).toBe(true);
+    expect(detectLmStudioVisionFromV1(payload, "my-vision-model")).toBe(true);
+    expect(detectLmStudioVisionFromV1(payload, "google/gemma-4-26b-a4b:2")).toBe(true);
+    expect(detectLmStudioVisionFromV1(payload, "google/gemma-4-26b-a4b@q4_k_m")).toBe(true);
+    expect(detectLmStudioVisionFromV1(payload, "deepseek-r1")).toBe(false);
+    expect(detectLmStudioVisionFromV1(payload, "missing-model")).toBeNull();
   });
 });

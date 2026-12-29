@@ -1,7 +1,7 @@
 // Pure turn-taking and prompt-building rules for a room. No I/O: covered by src/test/turns.test.ts.
 
 export type TurnMode = "mentioned" | "parallel" | "sequential" | "auto";
-import { formatMessageWithImage, IMAGE_SYSTEM_INSTRUCTION } from "./vision";
+import { currentHumanImageIndex, formatMessageWithImage, IMAGE_SYSTEM_INSTRUCTION } from "./vision";
 
 export type AgentRole = "companion" | "advisor" | "specialist";
 
@@ -172,6 +172,9 @@ export interface PromptNote {
 }
 
 export interface PromptMessage {
+  id?: string | undefined;
+  sender_kind?: string | undefined;
+  sender_member_id?: string | null | undefined;
   sender_name: string;
   body: string;
   image_description?: string | null | undefined;
@@ -195,6 +198,33 @@ export function formatTranscript(messages: PromptMessage[]): string {
       return `[${neutralise(m.sender_name)}]: ${neutralise(content)}`;
     })
     .join("\n");
+}
+
+function samePromptMessage(a: PromptMessage, b: PromptMessage): boolean {
+  return a.id && b.id ? a.id === b.id : a === b;
+}
+
+/** Fallback for callers without a run: the latest human message in the context. */
+function contextualImage(messages: PromptMessage[]): PromptMessage | null {
+  if (!messages.some((m) => m.sender_kind !== undefined)) {
+    // Legacy context without sender kinds: only the very last message can be current.
+    const last = messages.at(-1);
+    return last?.image_description?.trim() ? last : null;
+  }
+  const i = currentHumanImageIndex(messages);
+  return i >= 0 ? messages[i]! : null;
+}
+
+function activeContextImage(input: { messages: PromptMessage[]; imageMessage?: PromptMessage | null | undefined }): PromptMessage | null {
+  const image = input.imageMessage !== undefined ? input.imageMessage : contextualImage(input.messages);
+  return image?.image_description?.trim() ? image : null;
+}
+
+/** Keeps the current image visible even when later replies pushed it out of the context window. */
+function contextWindow(messages: PromptMessage[], limit: number, image: PromptMessage | null): PromptMessage[] {
+  const recent = messages.slice(-limit);
+  if (!image || recent.some((m) => samePromptMessage(m, image))) return recent;
+  return [image, ...messages.slice(-(limit - 1))];
 }
 
 export function formatBlackboard(notes: PromptNote[]): string {
@@ -236,8 +266,11 @@ export function buildAgentPrompt(input: {
   instructions?: string[];
   /** Replaces the closing line, for turns that do not answer a message. */
   closing?: string;
+  /** The image this run answers; null for none. When omitted, inferred from the latest human message. */
+  imageMessage?: PromptMessage | null | undefined;
 }): AgentPrompt {
-  const latestHasImage = Boolean(input.messages.at(-1)?.image_description?.trim());
+  const image = activeContextImage(input);
+  const latestHasImage = image !== null;
   const system = [
     `You are ${input.agentName}, taking part in the group chat room "${input.roomName}" as a ${input.agentRole}.`,
     "Other participants are humans and other AI agents. Reply with one chat message as yourself; do not prefix it with your name.",
@@ -252,7 +285,7 @@ export function buildAgentPrompt(input: {
     formatBlackboard(input.notes),
     "</blackboard>",
     "<transcript>",
-    formatTranscript(input.messages),
+    formatTranscript(contextWindow(input.messages, CONTEXT_MESSAGE_LIMIT, image)),
     "</transcript>",
     input.closing ?? `Reply to the latest message as ${input.agentName}.`,
   ].join("\n");
@@ -287,19 +320,30 @@ export function buildRemoteDeltaPrompt(input: {
   blackboardRequested?: boolean;
   /** One-off additions: a pushed Blackboard, or the lines of an agent-only round. Empty on ordinary turns. */
   extraLines?: string[];
+  /** The image this run answers; null for none. When omitted, inferred from the latest human message. */
+  imageMessage?: PromptMessage | null | undefined;
+  /** The receiving agent, to avoid repeating the image instruction after it replied. */
+  agentMemberId?: string | undefined;
 }): string {
   const limit = input.hasSpoken ? REMOTE_DELTA_LIMIT : REMOTE_FIRST_CONTACT_LIMIT;
   const lines = [`[Room: ${oneLine(input.roomName)}]`];
-  const recent = input.messages.slice(-limit);
+  let image = activeContextImage(input);
+  if (image && input.imageMessage === undefined && input.agentMemberId !== undefined) {
+    const current = image;
+    const at = input.messages.findIndex((m) => samePromptMessage(m, current));
+    if (input.messages.slice(at + 1).some((m) => m.sender_member_id === input.agentMemberId && m.sender_kind !== "user")) image = null;
+  }
+  const recent = contextWindow(input.messages, limit, image);
   for (let i = 0; i < recent.length; i++) {
     const m = recent[i]!;
-    const isLatest = i === recent.length - 1;
+    const current = image;
+    const includeInstruction = current !== null && samePromptMessage(m, current);
     lines.push(
       formatMessageWithImage({
         senderName: m.sender_name,
         body: m.body,
         imageDescription: m.image_description,
-        includeInstruction: isLatest && Boolean(m.image_description?.trim()),
+        includeInstruction,
         style: "inline",
       }),
     );

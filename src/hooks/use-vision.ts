@@ -3,15 +3,21 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import type { Tables } from "@/integrations/supabase/types";
 import { detectAgentVision } from "@/lib/agents.functions";
-import { assertLoopbackUrl, describeImageLocal, LOCAL_BROWSER, readLocalKey } from "@/lib/local-llm";
+import { assertLoopbackUrl, describeImageLocal, LOCAL_BROWSER, LOCAL_RUNNERS, readLocalKey } from "@/lib/local-llm";
 import { describeRoomImage } from "@/lib/rooms.functions";
-import { pickVisionDescribers, type VisionAgentCandidate } from "@/lib/vision";
+import { isLocalLlmAgent, pickVisionDescribers, type VisionAgentCandidate } from "@/lib/vision";
 import { detectRunnerVision } from "@/lib/vision-detect";
 
 type Agent = Tables<"agents">;
 type Member = Tables<"room_members">;
 
 const DETECT_STALE_MS = 5 * 60_000;
+/** An unreachable runner (or an unknown answer) is probed again soon: the user may just have started it. */
+export const DETECT_RETRY_MS = 10_000;
+
+function hasUnknownVision(data: Record<string, boolean | null> | undefined): boolean {
+  return data !== undefined && Object.values(data).some((v) => v === null);
+}
 
 export function useVision({
   roomId,
@@ -47,14 +53,15 @@ export function useVision({
     [probeCandidates],
   );
 
-  const { data: detectedMap = {} } = useQuery<Record<string, boolean>>({
+  const { data: detectedMap = {} } = useQuery<Record<string, boolean | null>>({
     queryKey: ["vision-detect", probeKey],
     enabled: probeCandidates.length > 0,
-    staleTime: DETECT_STALE_MS,
+    staleTime: (query) => (hasUnknownVision(query.state.data) ? DETECT_RETRY_MS : DETECT_STALE_MS),
+    refetchInterval: (query) => (hasUnknownVision(query.state.data) ? DETECT_RETRY_MS : false),
     retry: false,
     queryFn: async () => {
       const entries = await Promise.all(
-        probeCandidates.map(async (agent): Promise<[string, boolean]> => {
+        probeCandidates.map(async (agent): Promise<[string, boolean | null]> => {
           try {
             if (agent.connector === LOCAL_BROWSER) {
               if (!agent.base_url?.trim() || !agent.model?.trim()) return [agent.id, false];
@@ -65,12 +72,16 @@ export function useVision({
                 apiKey: readLocalKey(agent.id),
                 urlRule: assertLoopbackUrl,
               });
-              return [agent.id, res === true];
+              return [agent.id, res];
             }
-            const { vision } = await detectServer({ data: { agentId: agent.id } });
-            return [agent.id, vision === true];
+            if (!agent.base_url?.trim() || !agent.model?.trim()) return [agent.id, false];
+            const runner = LOCAL_RUNNERS.find((r) => r.id === agent.local_runner)?.id ?? "custom";
+            const { vision } = await detectServer({
+              data: { agentId: agent.id, baseUrl: agent.base_url, model: agent.model, runner },
+            });
+            return [agent.id, vision ?? null];
           } catch {
-            return [agent.id, false];
+            return [agent.id, null];
           }
         }),
       );
@@ -108,7 +119,10 @@ export function useVision({
         throw new Error("No vision-capable model is enabled. Turn on Vision on a local or API agent first.");
       }
       let lastError: Error | null = null;
-      for (const agent of describers) {
+      // Never spend API tokens silently after a local model fails: fall back only within the same tier.
+      const useLocal = describers.some(isLocalLlmAgent);
+      const attempts = useLocal ? describers.filter(isLocalLlmAgent) : describers;
+      for (const agent of attempts) {
         try {
           if (agent.connector === LOCAL_BROWSER) {
             if (!agent.base_url?.trim() || !agent.model?.trim()) continue;

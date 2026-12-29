@@ -30,6 +30,19 @@ function entryMatchesModel(entry: Record<string, unknown>, model: string): boole
   );
 }
 
+/** Identifiers an LM Studio v1 model can be addressed by, including custom loaded instance names. */
+function lmStudioIds(rec: Record<string, unknown>): string[] {
+  const ids: unknown[] = [rec["key"], rec["id"]];
+  const loaded = rec["loaded_instances"];
+  if (Array.isArray(loaded)) {
+    for (const instance of loaded) {
+      if (instance && typeof instance === "object") ids.push((instance as Record<string, unknown>)["id"]);
+    }
+  }
+  if (Array.isArray(rec["variants"])) ids.push(...rec["variants"]);
+  return ids.filter((id): id is string => typeof id === "string" && Boolean(id.trim()));
+}
+
 /** Parses LM Studio GET /api/v1/models response for capabilities.vision (or type "vlm"). */
 export function detectLmStudioVisionFromV1(payload: unknown, model: string): boolean | null {
   const list = Array.isArray(payload)
@@ -42,10 +55,17 @@ export function detectLmStudioVisionFromV1(payload: unknown, model: string): boo
           : null
       : null;
   if (!list) return null;
-  for (const item of list) {
+  const target = normalizeModelName(model);
+  const exact = list.filter(
+    (item) =>
+      item !== null &&
+      typeof item === "object" &&
+      lmStudioIds(item as Record<string, unknown>).some((id) => normalizeModelName(id) === target),
+  );
+  for (const item of exact.length > 0 ? exact : list) {
     if (!item || typeof item !== "object") continue;
     const rec = item as Record<string, unknown>;
-    if (!entryMatchesModel(rec, model)) continue;
+    if (exact.length === 0 && !entryMatchesModel(rec, model) && !lmStudioIds(rec).some((id) => modelMatches(id, model))) continue;
     const caps = rec["capabilities"];
     if (caps && typeof caps === "object" && !Array.isArray(caps)) {
       const vision = (caps as Record<string, unknown>)["vision"];
