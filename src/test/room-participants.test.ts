@@ -356,7 +356,7 @@ describe("group chat participants reach every agent", () => {
     const remote = await turn("yuki", id);
     expect(remote.split("\n").slice(0, 3)).toEqual([
       "[Room: RedChat]",
-      line,
+      "(You are in this group chat right now, together with Red, Ani, PUK, Local and Romeo. The messages below are from this group chat. Reply here, in the group.)",
       "Red: Hello everyone",
     ]);
 
@@ -401,6 +401,7 @@ describe("group chat participants reach every agent", () => {
       const prompt = await turn(who, id, "run-direct-" + i);
       expect(prompt).not.toBe("MISSING");
       expect(prompt).not.toContain("Group chat with");
+      expect(prompt).not.toContain("You are in this group chat right now");
     }
     for (const result of await incoming(id)) {
       expect(result).not.toHaveProperty("participants");
@@ -413,8 +414,11 @@ describe("group chat participants reach every agent", () => {
     tables["rooms"]![0]!["room_type"] = "agent_only";
     const id = addMessage("red", "Hello");
     const line = "(Group chat with Yuki, Ani, PUK, Local and Romeo.)";
-    for (const [i, who] of (["yuki", "ani", "local"] as const).entries()) {
-      expect(await turn(who, id, "run-agents-" + i)).toContain(line);
+    expect(await turn("yuki", id, "run-agents-0")).toContain(
+      "(You are in this group chat right now, together with Ani, PUK, Local and Romeo. The messages below are from this group chat. Reply here, in the group.)",
+    );
+    for (const [i, who] of (["ani", "local"] as const).entries()) {
+      expect(await turn(who, id, "run-agents-" + (i + 1))).toContain(line);
     }
     for (const result of await incoming(id)) {
       expect(result.participants).toEqual([
@@ -483,5 +487,195 @@ describe("participant list formatting", () => {
     expect(
       participantsPayload({ roomKind: "group", members: members.slice(0, 12) }),
     ).not.toHaveProperty("participants_others");
+  });
+});
+
+import {
+  isParticipantsCommand,
+  participantsSignature,
+  remoteParticipantsLine,
+} from "@/lib/room-participants";
+import { resendParticipants } from "@/lib/room-participants.server";
+
+describe("remote participant list delivery", () => {
+  const prefix = "(You are in this group chat right now, together with ";
+  const suffix = ". The messages below are from this group chat. Reply here, in the group.)";
+  const remoteLine = (names: string) => prefix + names + suffix;
+  let n = 0;
+  async function next(who: "yuki" | "ani" = "yuki") {
+    n++;
+    const id = addMessage("red", "Turn " + n);
+    return turn(who, id, "participants-run-" + n);
+  }
+  const stored = (id = "m-yuki") =>
+    tables["room_members"]!.find((m) => m["id"] === id)!["participants_delivered_signature"] ??
+    null;
+  const target = (id: string) => tables["room_members"]!.find((m) => m["id"] === id)!;
+
+  beforeEach(() => {
+    tables["agents"] = [
+      { id: "a-yuki", connector: "mcp_remote" },
+      { id: "a-ani", connector: "openai_compatible" },
+      { id: "a-ani2", connector: "mcp_remote" },
+    ];
+  });
+
+  it("sends once to an existing agent and again only when the participant set changes", async () => {
+    arrangeRoom();
+    addMessage("yuki", "I spoke here before this update.");
+    expect(await next()).toContain(
+      "[Room: RedChat]" + String.fromCharCode(10) + remoteLine("Red, Ani, PUK, Local and Romeo"),
+    );
+    expect(stored()).not.toBeNull();
+
+    const unchanged = await next();
+    expect(unchanged.split(String.fromCharCode(10))[0]).toBe("[Room: RedChat]");
+    expect(unchanged.split(String.fromCharCode(10))[1]).not.toContain("group chat right now");
+
+    target("m-ani")["sort_order"] = -1;
+    expect(await next()).not.toContain(prefix);
+
+    target("m-ani")["display_name"] = "Anika";
+    expect(await next()).toContain(remoteLine("Red, Anika, PUK, Local and Romeo"));
+    expect(await next()).not.toContain(prefix);
+
+    target("m-puk")["enabled"] = false;
+    expect(await next()).toContain(remoteLine("Red, Anika, Local and Romeo"));
+
+    tables["room_members"]!.push(member("m-new", "New", "agent", { sort_order: 9 }));
+    expect(await next()).toContain(remoteLine("Red, Anika, Local, Romeo and New"));
+
+    tables["room_members"] = tables["room_members"]!.filter((m) => m["id"] !== "m-new");
+    expect(await next()).toContain(remoteLine("Red, Anika, Local and Romeo"));
+    expect(await next()).not.toContain(prefix);
+  });
+
+  it("records the list only after a successful remote call", async () => {
+    askRemoteMcp.mockRejectedValueOnce(new Error("remote failed"));
+    const failedId = addMessage("red", "First attempt");
+    await turn("yuki", failedId, "failed-run").catch(() => undefined);
+    expect(stored()).toBeNull();
+
+    expect(await next()).toContain(remoteLine("Red, Ani and PUK"));
+    const saved = stored();
+    expect(saved).not.toBeNull();
+
+    target("m-ani")["display_name"] = "Anika";
+    askRemoteMcp.mockRejectedValueOnce(new Error("remote failed"));
+    await next().catch(() => undefined);
+    expect(stored()).toBe(saved);
+    expect(await next()).toContain(remoteLine("Red, Anika and PUK"));
+  });
+
+  it("omits the line when the recipient has no other participants", async () => {
+    tables["rooms"]![0]!["room_type"] = "agent_only";
+    tables["room_members"] = tables["room_members"]!.filter(
+      (m) => m["kind"] === "user" || m["id"] === "m-yuki",
+    );
+    expect(await next()).not.toContain(prefix);
+    expect(stored()).toBeNull();
+  });
+
+  it("caps other participants and detects changes beyond the cap and replaced members", () => {
+    const members = [
+      { id: "y", display_name: "Yuki", kind: "agent", sort_order: -1 },
+      ...Array.from({ length: 15 }, (_, i) => ({
+        id: String(i),
+        display_name: "Agent " + (i + 1),
+        kind: "agent",
+        sort_order: i,
+      })),
+    ];
+    expect(remoteParticipantsLine({ roomKind: "group", members }, "y")).toBe(
+      remoteLine(
+        "Agent 1, Agent 2, Agent 3, Agent 4, Agent 5, Agent 6, Agent 7, Agent 8, Agent 9, Agent 10, Agent 11, Agent 12 and 3 others",
+      ),
+    );
+    const before = participantsSignature({ roomKind: "group", members }, "y");
+    expect(participantsSignature({ roomKind: "group", members: [...members].reverse() }, "y")).toBe(
+      before,
+    );
+    const replaced = members.map((m, i) => (i === 15 ? { ...m, id: "replacement" } : m));
+    expect(participantsSignature({ roomKind: "group", members: replaced }, "y")).not.toBe(before);
+  });
+
+  it("lets a human force one resend to every remote MCP agent without posting a message", async () => {
+    tables["room_members"]!.push(
+      member("m-second", "Second", "agent", {
+        agent_id: "a-ani2",
+        participants_delivered_signature: "old",
+      }),
+      member("m-other", "Other", "agent", {
+        room_id: "other-room",
+        agent_id: "a-yuki",
+        participants_delivered_signature: "other",
+      }),
+    );
+    target("m-ani")["participants_delivered_signature"] = "llm";
+    await next();
+
+    const messages = tables["messages"]!.length;
+    const webhooks = vi.mocked(fetch).mock.calls.length;
+    const result = await resendParticipants("owner", roomId);
+    expect(result).toEqual({
+      changed: true,
+      message:
+        "The participant list will be sent again to each Animates/MCP agent on its next turn.",
+    });
+    expect(tables["messages"]).toHaveLength(messages);
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(webhooks);
+    expect(stored("m-second")).not.toBe("old");
+    expect(stored("m-other")).toBe("other");
+    expect(stored("m-ani")).toBe("llm");
+
+    expect(await next()).toContain(prefix);
+    expect(await next()).not.toContain(prefix);
+  });
+
+  it("keeps a manual resend requested while a remote call is in flight", async () => {
+    askRemoteMcp.mockImplementationOnce(async () => {
+      await resendParticipants("owner", roomId);
+      return "Hello.";
+    });
+    expect(await next()).toContain(prefix);
+    expect(await next()).toContain(prefix);
+    expect(await next()).not.toContain(prefix);
+  });
+
+  it("rejects non-members and disabled humans", async () => {
+    await next();
+    const saved = stored();
+    await expect(resendParticipants("stranger", roomId)).rejects.toThrow("Only a human member");
+    target("m-red")["enabled"] = false;
+    await expect(resendParticipants("owner", roomId)).rejects.toThrow("Only a human member");
+    target("m-red")["enabled"] = true;
+    target("m-red")["kind"] = "agent";
+    await expect(resendParticipants("owner", roomId)).rejects.toThrow("Only a human member");
+    expect(stored()).toBe(saved);
+  });
+
+  it("does nothing in 1:1 rooms or when there are no other participants", async () => {
+    target("m-yuki")["participants_delivered_signature"] = "saved";
+    tables["rooms"]![0]!["kind"] = "direct";
+    expect(await resendParticipants("owner", roomId)).toEqual({
+      changed: false,
+      message: "This is a 1:1 room, so there is no participant list to send.",
+    });
+    expect(stored()).toBe("saved");
+
+    tables["rooms"]![0]!["kind"] = "group";
+    tables["room_members"] = tables["room_members"]!.filter((m) => m["id"] === "m-red");
+    expect(await resendParticipants("owner", roomId)).toEqual({
+      changed: false,
+      message: "There are no other participants, so nothing was sent.",
+    });
+  });
+
+  it("accepts only the two commands by themselves", () => {
+    expect(isParticipantsCommand("/participants")).toBe(true);
+    expect(isParticipantsCommand("  /partecipants  ")).toBe(true);
+    expect(isParticipantsCommand("/participants hello")).toBe(false);
+    expect(isParticipantsCommand("hello /participants")).toBe(false);
+    expect(isParticipantsCommand("participants")).toBe(false);
   });
 });

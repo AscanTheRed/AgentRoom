@@ -2,6 +2,7 @@
 export const MAX_LISTED_PARTICIPANTS = 12;
 
 export interface ParticipantMember {
+  id?: string;
   display_name: string;
   kind: string;
   enabled?: boolean | null | undefined;
@@ -47,21 +48,27 @@ function compare(a: ParticipantMember, b: ParticipantMember): number {
   return compareTime(a, b);
 }
 
-/** Humans first, then enabled agents in room order, including the recipient. Null outside group rooms. */
-export function roomParticipants(
+function enabledParticipants(
   ctx: ParticipantContext,
-): { participants: Participant[]; omitted: number } | null {
-  if (ctx.roomKind !== "group") return null;
+): { member: ParticipantMember; name: string }[] {
   const enabled = ctx.members.filter((m) => m.enabled !== false);
   const humans =
     ctx.roomType === "agent_only"
       ? []
       : enabled.filter((m) => m.kind === "user" && m.in_room !== false).sort(compareTime);
   const agents = enabled.filter((m) => m.kind !== "user").sort(compare);
-  const list = [...humans, ...agents].flatMap((m) => {
+  return [...humans, ...agents].flatMap((m) => {
     const name = typeof m.display_name === "string" ? sanitize(m.display_name) : "";
-    return name ? [{ name, kind: m.kind }] : [];
+    return name ? [{ member: m, name }] : [];
   });
+}
+
+/** Humans first, then enabled agents in room order, including the recipient. Null outside group rooms. */
+export function roomParticipants(
+  ctx: ParticipantContext,
+): { participants: Participant[]; omitted: number } | null {
+  if (ctx.roomKind !== "group") return null;
+  const list = enabledParticipants(ctx).map(({ member, name }) => ({ name, kind: member.kind }));
   return {
     participants: list.slice(0, MAX_LISTED_PARTICIPANTS),
     omitted: Math.max(0, list.length - MAX_LISTED_PARTICIPANTS),
@@ -72,15 +79,46 @@ export function roomParticipants(
 export function participantsLine(ctx: ParticipantContext): string {
   const list = roomParticipants(ctx);
   if (!list || list.participants.length === 0) return "";
+  return "(Group chat with " + joinedParticipants(list) + ".)";
+}
+
+function joinedParticipants(list: { participants: Participant[]; omitted: number }): string {
   const names = list.participants.map((p) => p.name);
   if (list.omitted > 0) {
     names.push(list.omitted + (list.omitted === 1 ? " other" : " others"));
   }
-  const joined =
-    names.length === 1
-      ? names[0]
-      : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
-  return "(Group chat with " + joined + ".)";
+  return names.length === 1
+    ? (names[0] ?? "")
+    : names.slice(0, -1).join(", ") + " and " + (names[names.length - 1] ?? "");
+}
+
+/** Animates/MCP wording. The recipient is excluded, before applying the cap. */
+export function remoteParticipantsLine(ctx: ParticipantContext, recipientId: string): string {
+  const list = roomParticipants({
+    ...ctx,
+    members: ctx.members.filter((m) => m.id !== recipientId),
+  });
+  if (!list || list.participants.length === 0) return "";
+  return (
+    "(You are in this group chat right now, together with " +
+    joinedParticipants(list) +
+    ". The messages below are from this group chat. Reply here, in the group.)"
+  );
+}
+
+/** Full set of other participants, independent of their order and of the display cap. */
+export function participantsSignature(ctx: ParticipantContext, recipientId: string): string {
+  const entries = enabledParticipants(ctx)
+    .filter((p) => p.member.id !== recipientId)
+    .map((p) => JSON.stringify([p.member.id ?? "", p.name, p.member.kind]))
+    .sort();
+  return JSON.stringify(entries);
+}
+
+/** The whole composer text is the command; surrounding whitespace is ignored. */
+export function isParticipantsCommand(body: string): boolean {
+  const text = body.trim();
+  return text === "/participants" || text === "/partecipants";
 }
 
 /** Additive fields for incoming agents. Empty for a 1:1 room. */

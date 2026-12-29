@@ -43,6 +43,7 @@ import type { ProcessedImage } from "@/lib/image-client";
 import { messagesForAgent } from "@/lib/image-audience";
 import { formatMessageWithImage } from "@/lib/vision";
 import { recognitionSentence } from "@/lib/image-recognition";
+import { isParticipantsCommand } from "@/lib/room-participants";
 import { createBurstDebouncer, type BurstDebouncer } from "@/lib/burst-debounce";
 import { supabase } from "@/integrations/supabase/client";
 import { AUTO_NEEDS_API_AGENT } from "@/lib/auto-mode";
@@ -51,7 +52,7 @@ import { deliverTextFile } from "@/lib/download";
 import { isRoomOwner, OWNER_ONLY_HINT } from "@/lib/permissions";
 import { atmosphereLabel } from "@/lib/room-atmospheres";
 import { activeRunQuery, agentsQuery, fetchAllRoomMessages, membersQuery, messagesQuery, notesQuery, profileQuery, roomQuery, roundQuery } from "@/lib/queries";
-import { openRoom, orchestrateRoom, sendMessage, stopRun, summarizeRoom, updateRoomSettings } from "@/lib/rooms.functions";
+import { openRoom, orchestrateRoom, resendRoomParticipants, sendMessage, stopRun, summarizeRoom, updateRoomSettings } from "@/lib/rooms.functions";
 import { buildRoomSummaryPrompt, localRoomRecap, promptForCopy, summaryFilename } from "@/lib/summary";
 
 export const Route = createFileRoute("/_authenticated/app/$roomId")({
@@ -156,6 +157,7 @@ function RoomPage() {
   }, [myMemberId, messageCount, queryClient]);
 
   const send = useServerFn(sendMessage);
+  const resendParticipants = useServerFn(resendRoomParticipants);
   const orchestrate = useServerFn(orchestrateRoom);
   // Several quick messages ask the agents once, for the latest one: about 0.8 s after the person
   // stops, at most 2 s after the first. Every message is still saved and shown at once. Leaving
@@ -194,6 +196,17 @@ function RoomPage() {
   });
 
   async function handleSend(body: string, image?: ProcessedImage): Promise<boolean> {
+    if (!image && isParticipantsCommand(body)) {
+      try {
+        const result = await resendParticipants({ data: { roomId } });
+        if (result.changed) toast.success(result.message);
+        else toast.info(result.message);
+        return true;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Could not resend the participant list.");
+        return false;
+      }
+    }
     let preparedPayload: { dataUrl: string; description: string; recognizedMemberIds?: string[] } | undefined;
     if (image) {
       setDescribingImage(true);

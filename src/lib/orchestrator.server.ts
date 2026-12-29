@@ -10,6 +10,7 @@ import { runInBackground } from "./background.server";
 import { loadSecrets } from "./agent-secrets.server";
 import { LOCAL_BROWSER, type LocalAutoRequest } from "./local-llm";
 import { participantsLine } from "./room-participants";
+import { markParticipantsDelivered, pendingParticipants, type ParticipantsDelivery } from "./room-participants.server";
 import { askOwnerBrowser } from "./local-turns.server";
 import { humanOnlyNotice } from "./notices";
 import { askRemoteMcp } from "./mcp-client.server";
@@ -182,7 +183,7 @@ async function buildRemotePrompt(
   roomId: string,
   roomName: string,
   ctx: TurnContext,
-): Promise<{ prompt: string; pinRequested: boolean; pushed: boolean }> {
+): Promise<{ prompt: string; pinRequested: boolean; pushed: boolean; participants: ParticipantsDelivery | null }> {
   const { data: last } = await supabaseAdmin
     .from("messages")
     .select("created_at")
@@ -239,19 +240,20 @@ async function buildRemotePrompt(
   });
   const imageMessage = ctx.runId ? await imageForRun(roomId, ctx.runId, memberId) : undefined;
   const remoteAudience = await loadAudienceContext(roomId);
+  const participants = await pendingParticipants(roomId, memberId, remoteAudience);
   const prompt = buildRemoteDeltaPrompt({
     roomName,
     imageMessage,
     agentMemberId: memberId,
     members: remoteAudience.members,
-    participantsLine: participantsLine(remoteAudience),
+    participantsLine: participants?.line ?? "",
     hasSpoken: last !== null,
     messages: messagesForAgent([...(recent ?? [])].reverse(), memberId, remoteAudience),
     updatedNoteTitles: (notes ?? []).map((n) => n.title),
     blackboardRequested: pinRequested,
     extraLines,
   });
-  return { prompt, pinRequested, pushed: push !== null };
+  return { prompt, pinRequested, pushed: push !== null, participants };
 }
 
 /** The agent's raw reply. `pinRequested`: a human asked this remote agent for a note, so the reply itself may be pinned. */
@@ -260,6 +262,7 @@ async function callAgent(agent: AgentRow, memberId: string, roomId: string, room
     if (!agent.mcp_url) throw new AdapterError("error", "it has no MCP server URL");
     const [accessToken, remote] = await Promise.all([getAccessToken(agent.id), buildRemotePrompt(agent.name, memberId, roomId, roomName, ctx)]);
     const text = await askRemoteMcp({ url: agent.mcp_url, accessToken, prompt: remote.prompt, ...(ctx.timeoutMs === undefined ? {} : { timeoutMs: ctx.timeoutMs }) });
+    if (remote.participants) await markParticipantsDelivered(roomId, memberId, remote.participants);
     if (remote.pushed) await markPushDelivered(memberId);
     return { text, pinRequested: remote.pinRequested };
   }

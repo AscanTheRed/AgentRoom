@@ -196,6 +196,14 @@ export const sendMessage = createServerFn({ method: "POST" })
   )
   .handler(({ data, context }) => rooms.sendMessage(context.userId, data.roomId, data.body, data.image));
 
+export const resendRoomParticipants = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ roomId: id }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { resendParticipants } = await import("./room-participants.server");
+    return resendParticipants(context.userId, data.roomId);
+  });
+
 export const getRoomRecognitionCandidates = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ roomId: id }).parse(d))

@@ -748,6 +748,7 @@ export type Database = {
           agent_id: string | null
           avatar_url: string | null
           blackboard_push_delivered_at: string | null
+          participants_delivered_signature: string | null
           created_at: string
           display_name: string
           enabled: boolean
@@ -768,6 +769,7 @@ export type Database = {
           agent_id?: string | null
           avatar_url?: string | null
           blackboard_push_delivered_at?: string | null
+          participants_delivered_signature?: string | null
           created_at?: string
           display_name: string
           enabled?: boolean
@@ -787,6 +789,7 @@ export type Database = {
           agent_id?: string | null
           avatar_url?: string | null
           blackboard_push_delivered_at?: string | null
+          participants_delivered_signature?: string | null
           created_at?: string
           display_name?: string
           enabled?: boolean

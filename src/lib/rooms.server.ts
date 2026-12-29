@@ -11,6 +11,7 @@ import { humanOnlyNotice, MENTION_AN_AGENT_NOTICE, needsMentionNotice, turnModeN
 import { byRoomOrder, clampAutoTurns, drawParallelSchedule, everyoneMentionIds, extractMentions, mentionedOnlyRoom, newRoomMaxRounds, newRoomTurnMode, planAgentOrder, type TurnMode } from "./turns";
 import { dispatchRoomWebhooks } from "./webhooks.server";
 import { imageAudienceAtSave } from "./image-audience";
+import { isParticipantsCommand } from "./room-participants";
 import { cleanVisionDescription } from "./vision";
 import { parseRecognition } from "./recognition";
 import { loadRecognitionCandidates } from "./recognition.server";
@@ -320,6 +321,7 @@ export async function sendMessage(
   // Sequential and Parallel group rooms read the saved @mentions when the replies are planned:
   // a person's @mention of enabled agents makes only those agents answer that message.
   const trimmedBody = body.trim();
+  if (!image && isParticipantsCommand(trimmedBody)) throw new Error("Use the participants command on its own; it is not a chat message.");
   if (!trimmedBody && !image) throw new Error("Write a message or attach an image.");
   let imageFields: { image_path?: string; image_mime?: string; image_description?: string; image_audience_member_ids?: string[] | null; image_recognized_member_ids?: string[] | null } = {};
   if (image) {

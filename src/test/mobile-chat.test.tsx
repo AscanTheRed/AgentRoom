@@ -47,6 +47,7 @@ function member(fields: Partial<Member> & { id: string; display_name: string }):
     agent_id: null,
     avatar_url: null,
     blackboard_push_delivered_at: null,
+    participants_delivered_signature: null,
     created_at: "2026-12-25T10:00:00Z",
     enabled: true,
     in_room: true,

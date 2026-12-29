@@ -91,6 +91,43 @@ describe("local embedded PGlite runtime", () => {
     }
   });
 
+it("stores and resends the delivered participants signature in the local database", async () => {
+    const client = createLocalSupabaseServerClient();
+    const { data: room } = await client
+      .from("rooms")
+      .insert({ name: "Participants migration", created_by: LOCAL_USER_ID })
+      .select("id")
+      .single();
+    const { data: member, error } = await client
+      .from("room_members")
+      .insert({ room_id: room.id, kind: "user", user_id: LOCAL_USER_ID, display_name: "Alex" })
+      .select("id, participants_delivered_signature")
+      .single();
+    expect(error).toBeNull();
+    expect(member.participants_delivered_signature).toBeNull();
+    const saved = await client
+      .from("room_members")
+      .update({ participants_delivered_signature: "saved" })
+      .eq("id", member.id)
+      .is("participants_delivered_signature", null);
+    expect(saved.error).toBeNull();
+    await client
+      .from("room_members")
+      .update({ participants_delivered_signature: "resend:1" })
+      .eq("id", member.id);
+    await client
+      .from("room_members")
+      .update({ participants_delivered_signature: "stale" })
+      .eq("id", member.id)
+      .eq("participants_delivered_signature", "saved");
+    const { data: after } = await client
+      .from("room_members")
+      .select("participants_delivered_signature")
+      .eq("id", member.id)
+      .single();
+    expect(after.participants_delivered_signature).toBe("resend:1");
+  });
+
   it("persists configurable PUBLIC_URL in app_settings and never defaults to agentroom.org", async () => {
     const initial = await getPublicUrl();
     expect(initial.publicUrl).not.toContain("agentroom.org");

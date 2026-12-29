@@ -121,6 +121,12 @@ function HelpPage() {
             </li>
           </ul>
           <p>The owner can rename a room with the pencil in the room list or next to the room's title, switch agents on and off, and delete the room.</p>
+          <p>
+            In a group room, Animates/MCP agents are told who else is in the chat on their first turn and whenever people or agents join, leave, are switched on or off, or are renamed. To send this
+            list again, any person in the room can type <code>/participants</code> (or <code>/partecipants</code>) by itself in the message box, on desktop or mobile. The command is not posted to
+            the chat and gets no replies: you see a short confirmation, and each Animates/MCP agent receives the list on its next turn. It does nothing in a 1:1 room or when there are no other
+            participants or no Animates/MCP agents.
+          </p>
         </Topic>
 
         <Topic id="agents" title="The four agent types">

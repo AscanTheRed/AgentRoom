@@ -338,7 +338,7 @@ export function buildRemoteDeltaPrompt(input: {
   agentMemberId?: string | undefined;
   /** Room members, to name who is in a shared image. */
   members?: readonly RecognitionMember[];
-  /** Group room participants line, e.g. "(Group chat with Red, Yuki and Ani.)". Omitted in 1:1 rooms. */
+  /** Remote group room participants line, sent only when pending. Empty or omitted otherwise. */
   participantsLine?: string | undefined;
 }): string {
   const limit = input.hasSpoken ? REMOTE_DELTA_LIMIT : REMOTE_FIRST_CONTACT_LIMIT;
