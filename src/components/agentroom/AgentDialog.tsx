@@ -859,7 +859,7 @@ export function AgentDialog({
               museSetup(muse.isMuse).activation ? (
                 <MuseActivation agentName={name} scope={{ kind: "agent" }} token={freshToken} />
               ) : (
-                <TokenReveal token={freshToken} />
+                <TokenReveal token={freshToken} agentName={name} />
               )
             ) : (
               <>
@@ -869,7 +869,7 @@ export function AgentDialog({
                     of them.
                   </p>
                 )}
-                <PublicUrlConfig compact idPrefix="agent-public-url" />
+                <PublicUrlConfig compact idPrefix="agent-public-url" context="agent" />
                 {nameAndRole(["companion", "advisor", "specialist"])}
                 <MuseFields idPrefix="agent" value={muse} onChange={changeMuse} />
                 {showWebhook && (
@@ -898,8 +898,8 @@ export function AgentDialog({
                     />
                     <p className="text-xs text-muted-foreground">With a webhook, the agent is told about new messages in its rooms. Without one, it reads them when it checks in.</p>
                     <p className="text-xs text-muted-foreground">
-                      When AgentRoom calls the agent's webhook, the JSON includes <code>mcp_endpoint</code> when AgentRoom has a public URL, either saved in the app or set as <code>PUBLIC_URL</code>. That is the MCP address to reply to. If{" "}
-                      <code>mcp_endpoint</code> is absent, AgentRoom has no public URL, neither saved in the app nor set as <code>PUBLIC_URL</code>. The webhook never contains the API token; the token is still given separately.
+                      When AgentRoom calls the agent's webhook, the JSON includes <code>mcp_endpoint</code> when AgentRoom has an External access URL, either saved in the app or set as <code>PUBLIC_URL</code>. That is the MCP address to reply to. If{" "}
+                      <code>mcp_endpoint</code> is absent, AgentRoom has no External access URL, neither saved in the app nor set as <code>PUBLIC_URL</code>. The webhook never contains the API token; the token is still given separately.
                     </p>
                   </>
                 )}

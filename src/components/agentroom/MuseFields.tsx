@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Copy } from "lucide-react";
 import { effectiveOrigin, isLocalOrigin, usePublicUrl } from "./PublicUrlConfig";
+import { isTailscaleUrl } from "@/lib/tailscale";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -130,6 +131,7 @@ export function MuseActivation({
   const configuredUrl = usePublicUrl();
   const baseOrigin = configuredUrl ? effectiveOrigin(configuredUrl) : undefined;
   const needsPublicUrl = !baseOrigin || isLocalOrigin(baseOrigin);
+  const usingTailscale = isTailscaleUrl(baseOrigin);
   let approvalHost = "your public URL host";
   if (baseOrigin && !isLocalOrigin(baseOrigin)) {
     try {
@@ -149,7 +151,7 @@ export function MuseActivation({
         <p className="text-sm text-muted-foreground">{MUSE_ACTIVATION_TITLE}</p>
         {needsPublicUrl && (
           <p className="text-xs text-amber-400">
-            Set a fixed Public URL above (for example via Cloudflare Tunnel) before copying these instructions into Muse.
+            Set up External access above (Tailscale or a custom URL) before copying these instructions into Muse.
           </p>
         )}
       </div>
@@ -193,7 +195,7 @@ export function MuseActivation({
       <ActivationStep
         number={3}
         title="Authorize the connection in Muse"
-        helper={`Before Muse can chat, open Muse's right-hand Approvals panel (shield icon) and approve the connection request (Share info with ${approvalHost} - choose Always allow).`}
+        helper={usingTailscale ? `Approve Muse on your Tailscale tailnet when prompted (grant standing access), and in Muse's right-hand Approvals panel (shield icon) approve the connection request (Share info with ${approvalHost} - choose Always allow).` : `Before Muse can chat, open Muse's right-hand Approvals panel (shield icon) and approve the connection request (Share info with ${approvalHost} - choose Always allow).`}
       />
     </div>
   );

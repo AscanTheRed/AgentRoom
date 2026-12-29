@@ -232,3 +232,18 @@ export const publicUrlQuery = () =>
     },
     staleTime: 30_000,
   });
+
+export const tailscaleStatusQuery = () =>
+  queryOptions({
+    queryKey: ["tailscale-status"],
+    queryFn: async () => {
+      try {
+        const { getTailscaleStatusFn } = await import("./tailscale.functions");
+        return await getTailscaleStatusFn();
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 10_000,
+    retry: false,
+  });

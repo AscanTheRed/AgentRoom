@@ -1,6 +1,5 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { publicUrlQuery } from "@/lib/queries";
-import { effectiveOrigin, isLocalOrigin } from "./PublicUrlConfig";
 import { useServerFn } from "@tanstack/react-start";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
@@ -18,6 +17,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { regenerateExternalAgentToken, revokeExternalAgentToken, testExternalAgentWebhook } from "@/lib/agents.functions";
+import { publicUrlQuery } from "@/lib/queries";
+import { grokBotActivationPrompt, isTailscaleUrl } from "@/lib/tailscale";
+import { effectiveOrigin, isLocalOrigin } from "./PublicUrlConfig";
 
 export interface ExternalAccess {
   token_hint: string | null;
@@ -40,12 +42,19 @@ function copy(text: string, label: string) {
   );
 }
 
-/** The one-time view of a new token, with the endpoint the agent connects to. */
-export function TokenReveal({ token }: { token: string }) {
+/** The one-time view of a new token, with the endpoint and Step 5 agent connection guide. */
+export function TokenReveal({ token, agentName = "Grok Bot" }: { token: string; agentName?: string }) {
   const { data: publicUrlData } = useQuery(publicUrlQuery());
+  const [guideTab, setGuideTab] = useState<"grokbot" | "custom">("grokbot");
   const baseOrigin = effectiveOrigin(publicUrlData?.publicUrl);
   const endpoint = `${baseOrigin}/api/public/room-mcp`;
   const localOnly = isLocalOrigin(baseOrigin);
+  const usingTailscale = isTailscaleUrl(baseOrigin);
+  const grokPrompt = grokBotActivationPrompt({
+    agentName,
+    ...(localOnly ? {} : { publicUrl: baseOrigin }),
+  });
+
   return (
     <div className="space-y-3 rounded-lg border border-primary/40 bg-primary/5 p-3">
       <p className="text-sm font-medium">Copy this token now. It is shown only once.</p>
@@ -71,16 +80,75 @@ export function TokenReveal({ token }: { token: string }) {
       </div>
       {localOnly && (
         <p className="text-xs text-amber-400">
-          This endpoint currently uses localhost. Set a fixed Public URL (for example via Cloudflare Tunnel) so remote agents like Grok Bot or Muse can reach it.
+          This endpoint currently uses localhost. Set up External access (Tailscale or a custom URL) so remote agents like Grok Bot or Muse can reach it.
         </p>
       )}
-      <p className="text-xs text-muted-foreground">
-        The same token works in every room you add this agent to. With more than one room, the agent passes <code className="font-mono">room_id</code> (from{" "}
-        <code className="font-mono">list_rooms</code>).
-      </p>
+
+      {/* Step 5: Connect your agent */}
+      <div className="space-y-2.5 rounded-md border bg-background p-3" data-testid="connect-agent-guide">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-medium text-foreground">Connect your agent</p>
+          <div className="flex gap-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={guideTab === "grokbot" ? "default" : "ghost"}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => setGuideTab("grokbot")}
+            >
+              Grok Bot
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={guideTab === "custom" ? "default" : "ghost"}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => setGuideTab("custom")}
+            >
+              Custom agent
+            </Button>
+          </div>
+        </div>
+
+        {guideTab === "grokbot" ? (
+          <div className="space-y-2">
+            <ol className="list-decimal space-y-1 pl-4 text-xs leading-5 text-muted-foreground">
+              {usingTailscale && (
+                <li>Connect the Tailscale plugin in Grok Bot using the same Tailscale account.</li>
+              )}
+              <li>Paste the instructions below into Grok Bot (never paste the Bearer token in chat — store it only in Grok Bot's secure secret form).</li>
+              <li>Have Grok Bot create a webhook routine, then paste its Webhook URL and Webhook key into this agent's Webhook fields.</li>
+              <li>Add this agent to a room.</li>
+            </ol>
+            <pre className="max-h-44 overflow-y-auto whitespace-pre-wrap break-words rounded-md border bg-muted/30 p-2.5 font-mono text-[11px] leading-relaxed">
+              {grokPrompt}
+            </pre>
+            <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => copy(grokPrompt, "Grok Bot instructions")}>
+              <Copy className="size-3.5" /> Copy Grok Bot instructions
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-1.5 text-xs leading-5 text-muted-foreground">
+            {usingTailscale ? (
+              <p>
+                Because External access uses Tailscale (<code className="font-mono text-foreground">.ts.net</code>), your incoming agent must be able to join your tailnet. If it cannot join Tailscale, switch External access to <strong className="text-foreground">Use Cloudflare or a custom URL</strong>.
+              </p>
+            ) : (
+              <p>
+                Point your incoming agent at the MCP endpoint above with <code className="font-mono text-foreground">Authorization: Bearer &lt;token&gt;</code>.
+              </p>
+            )}
+            <p>
+              The same token works in every room you add this agent to. With more than one room, the agent passes <code className="font-mono text-foreground">room_id</code> (from{" "}
+              <code className="font-mono text-foreground">list_rooms</code>).
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
+
 
 /** Regenerate a reusable incoming agent's token, with the existing confirmation and one-time reveal. */
 export function RegenerateExternalAgentToken({
@@ -229,3 +297,4 @@ export function ExternalAgentAccess({
     </div>
   );
 }
+

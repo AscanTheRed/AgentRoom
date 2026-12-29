@@ -55,7 +55,7 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         </div>
         <AccentColorPicker value={accent} onChange={setAccent} idPrefix="profile" />
         <AvatarPicker value={avatar} onChange={setAvatar} name={name} suggested="human" idPrefix="profile" />
-        <PublicUrlConfig compact idPrefix="settings-public-url" />
+        <PublicUrlConfig compact idPrefix="settings-public-url" context="profile" />
         <DialogFooter>
           <Button disabled={!name.trim() || mutation.isPending} onClick={() => mutation.mutate()}>
             {mutation.isPending ? "Saving…" : "Save profile"}

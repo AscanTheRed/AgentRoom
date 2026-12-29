@@ -4,6 +4,17 @@ All notable changes to AgentRoom are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **External access wizard with Tailscale (recommended):** Replaced the "Public URL" box in Add Agent, Your profile, and Room settings with an **External access** panel featuring a 4-step auto-detected Tailscale setup wizard (Install Tailscale, Sign in, Start Tailscale Serve with first-time tailnet enablement handling and manual command copy, and Confirm/verify `.ts.net` address). Collapses to a compact **Tailscale connected** row once configured, while keeping **Use Cloudflare or a custom URL** as a secondary option.
+- **Step 5 agent connection guides:** Added a token-free copyable setup prompt and checklist for **Grok Bot** (and guidance for custom incoming agents) in the one-time token reveal screen, and updated **Muse** activation prompts with Tailscale-aware instructions (for `.ts.net` URLs) plus general reliability fixes (empty `list_rooms` handling, assigned `turn_id` replies within 60s, idempotent retry, per-room listener state with pid/heartbeat, and long backoff retries).
+- **Phone access & invite caveats:** Added phone access instructions in Your profile and a tailnet-only notice for `.ts.net` invite links.
+
+### Changed
+- **Localhost binding by default for Git/ZIP runs:** `scripts/start-server.mjs` now binds to `127.0.0.1` by default (matching the Electron desktop app) unless `HOST` or `NITRO_HOST` is explicitly set.
+- Updated `README.md` and in-app Help for Tailscale-first external access, Cloudflare as an alternative, Grok Bot, Muse, mobile access, invites, and host binding.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

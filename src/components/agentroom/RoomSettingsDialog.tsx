@@ -465,7 +465,7 @@ function InviteTab({ roomId }: { roomId: string }) {
           <p>Revoke a link you sent by mistake: it stops working at once.</p>
         </HelpTip>
       </div>
-      <PublicUrlConfig compact idPrefix="room-invite-public-url" />
+      <PublicUrlConfig compact idPrefix="room-invite-public-url" context="invite" />
       <Button disabled={createMutation.isPending} onClick={() => createMutation.mutate()}>
         Create invite link
       </Button>

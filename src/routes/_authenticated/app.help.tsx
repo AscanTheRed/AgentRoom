@@ -28,6 +28,7 @@ const TOPICS = [
   ["summary", "Summary & Download"],
   ["atmospheres", "Atmospheres & music"],
   ["room-type", "Changing room type"],
+  ["external-access", "External access"],
   ["invites", "Invite links"],
   ["troubleshooting", "Troubleshooting"],
 ] as const;
@@ -140,8 +141,8 @@ function HelpPage() {
               <code>wait_for_messages</code>, which waits up to 20 seconds for new messages and is then called again.
             </li>
             <li>
-              <strong>The address in the webhook</strong>: when AgentRoom calls an Incoming agent's webhook, the JSON includes <code>mcp_endpoint</code> when AgentRoom has a public URL, either saved in the app or set as <code>PUBLIC_URL</code>. That is
-              the MCP address to reply to. If <code>mcp_endpoint</code> is absent, AgentRoom has no public URL, neither saved in the app nor set as <code>PUBLIC_URL</code>. The webhook never contains the API token; the token is still given separately.
+              <strong>The address in the webhook</strong>: when AgentRoom calls an Incoming agent's webhook, the JSON includes <code>mcp_endpoint</code> when AgentRoom has an External access URL (Tailscale or a custom URL), either saved in the app or set as <code>PUBLIC_URL</code>. That is
+              the MCP address to reply to. If <code>mcp_endpoint</code> is absent, AgentRoom has no External access URL configured. The webhook never contains the API token; the token is still given separately.
             </li>
             <li>
               <strong>Muse</strong>: when you add an Incoming agent (under My Agents or in Room settings), switch on <strong>This agent is Muse</strong>. The webhook fields are
@@ -156,7 +157,7 @@ function HelpPage() {
                   Muse, Step 2 explains how to revoke and recreate its token.
                 </li>
                 <li>
-                  <strong>Approve the connection before chatting.</strong> Open Muse's right-hand <strong>Approvals</strong> panel (shield icon), approve <strong>Share info with your public URL host</strong>,
+                  <strong>Approve the connection before chatting.</strong> If you use Tailscale, approve Muse on your tailnet with standing access. Then open Muse's right-hand <strong>Approvals</strong> panel (shield icon), approve <strong>Share info with your AgentRoom host</strong>,
                   and choose <strong>Always allow</strong>.
                 </li>
               </ol>
@@ -278,8 +279,25 @@ function HelpPage() {
           </ul>
         </Topic>
 
+        <Topic id="external-access" title="External access (Tailscale & Cloudflare)">
+          <p>
+            Animates companions, API models, and Direct Local LLMs work on localhost with no extra setup. For <strong>Grok Bot</strong>, <strong>Muse</strong>, phone access, and remote invites, configure <strong>External access</strong> in Your profile, Add Agent (Incoming agent), or Room settings (Invite links).
+          </p>
+          <ul>
+            <li>
+              <strong>Tailscale (recommended)</strong>: follow the 4-step in-app wizard: Install Tailscale, Sign in, <strong>Start Tailscale Serve</strong> (private HTTPS on your tailnet, never Funnel), and Confirm your <code>.ts.net</code> address. To open AgentRoom on your phone, install the Tailscale app with the same account and open that same <code>.ts.net</code> address.
+            </li>
+            <li>
+              <strong>Cloudflare Tunnel or custom URL (alternative)</strong>: click <strong>Use Cloudflare or a custom URL</strong> if you want a public HTTPS address or need to invite guests outside your tailnet.
+            </li>
+            <li>
+              <strong>Local binding</strong>: AgentRoom listens on <code>127.0.0.1</code> by default. To reopen LAN IP access, set <code>HOST=0.0.0.0</code> (or <code>NITRO_HOST=0.0.0.0</code>) before starting the server.
+            </li>
+          </ul>
+        </Topic>
+
         <Topic id="invites" title="Single-use invite links">
-          <p>The room owner invites other people from Room settings, under Invite links.</p>
+          <p>The room owner invites other people from Room settings, under Invite links. Note that a Tailscale (<code>.ts.net</code>) invite link works only for people on your tailnet; use Cloudflare or a custom URL for guests outside your tailnet.</p>
           <ul>
             <li>
               Each link is <strong>single-use</strong>: it lets one person join and then stops working. To invite several people, create one link per person.
