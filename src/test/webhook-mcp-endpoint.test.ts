@@ -134,14 +134,14 @@ describe("mcp_endpoint on outbound webhooks", () => {
     });
     expect(payload).not.toHaveProperty("token");
     expect(JSON.stringify(payload)).not.toContain("hook-secret");
-    expect(Object.keys(payload)).toEqual(["event", "room_id", "room_name", "message", "mentioned", "recent_messages", "mcp_endpoint"]);
+    expect(Object.keys(payload)).toEqual(["event", "room_id", "room_name", "message", "mentioned", "recent_messages", "participants", "mcp_endpoint"]);
   });
 
   it("leaves mcp_endpoint out of a room.message webhook when no public URL is saved", async () => {
     await dispatchRoomWebhooks("r1", "m1");
     expect(payloads()).toHaveLength(1);
     expect(payloads()[0]).not.toHaveProperty("mcp_endpoint");
-    expect(Object.keys(payloads()[0] ?? {})).toEqual(["event", "room_id", "room_name", "message", "mentioned", "recent_messages"]);
+    expect(Object.keys(payloads()[0] ?? {})).toEqual(["event", "room_id", "room_name", "message", "mentioned", "recent_messages", "participants"]);
     expect(JSON.stringify(payloads()[0])).not.toMatch(/agentroom\.org|localhost/);
   });
 

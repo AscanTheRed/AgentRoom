@@ -277,6 +277,8 @@ export function buildAgentPrompt(input: {
   agentMemberId?: string | undefined;
   /** Room members, to name who is in a shared image. */
   members?: readonly RecognitionMember[];
+  /** Group room participants line, e.g. "(Group chat with Red, Yuki and Ani.)". Omitted in 1:1 rooms. */
+  participantsLine?: string | undefined;
 }): AgentPrompt {
   const image = activeContextImage(input);
   const latestHasImage = image !== null;
@@ -290,6 +292,7 @@ export function buildAgentPrompt(input: {
     ...(input.instructions ?? []),
   ].join(" ");
   const user = [
+    ...(input.participantsLine ? [input.participantsLine] : []),
     "<blackboard>",
     formatBlackboard(input.notes),
     "</blackboard>",
@@ -335,9 +338,12 @@ export function buildRemoteDeltaPrompt(input: {
   agentMemberId?: string | undefined;
   /** Room members, to name who is in a shared image. */
   members?: readonly RecognitionMember[];
+  /** Group room participants line, e.g. "(Group chat with Red, Yuki and Ani.)". Omitted in 1:1 rooms. */
+  participantsLine?: string | undefined;
 }): string {
   const limit = input.hasSpoken ? REMOTE_DELTA_LIMIT : REMOTE_FIRST_CONTACT_LIMIT;
   const lines = [`[Room: ${oneLine(input.roomName)}]`];
+  if (input.participantsLine) lines.push(input.participantsLine);
   let image = activeContextImage(input);
   if (image && input.imageMessage === undefined && input.agentMemberId !== undefined) {
     const current = image;

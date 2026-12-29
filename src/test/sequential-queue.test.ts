@@ -751,7 +751,7 @@ describe("turn_id on a Sequential run's incoming turns", () => {
     await dispatchRoomWebhooks("r1", String(data?.["id"]));
     expect(payloads()).toHaveLength(1);
     expect(payloads()[0]).not.toHaveProperty("turn_id");
-    expect(Object.keys(payloads()[0] ?? {})).toEqual(["event", "room_id", "room_name", "message", "mentioned", "recent_messages"]);
+    expect(Object.keys(payloads()[0] ?? {})).toEqual(["event", "room_id", "room_name", "message", "mentioned", "recent_messages", "participants"]);
   });
 
   it("never puts turn_id or anything else in the Muse wake-up email", async () => {

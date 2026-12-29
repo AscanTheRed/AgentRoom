@@ -9,6 +9,7 @@ import { AdapterError, shortReason } from "./adapter-error";
 import { runInBackground } from "./background.server";
 import { loadSecrets } from "./agent-secrets.server";
 import { LOCAL_BROWSER, type LocalAutoRequest } from "./local-llm";
+import { participantsLine } from "./room-participants";
 import { askOwnerBrowser } from "./local-turns.server";
 import { humanOnlyNotice } from "./notices";
 import { askRemoteMcp } from "./mcp-client.server";
@@ -243,6 +244,7 @@ async function buildRemotePrompt(
     imageMessage,
     agentMemberId: memberId,
     members: remoteAudience.members,
+    participantsLine: participantsLine(remoteAudience),
     hasSpoken: last !== null,
     messages: messagesForAgent([...(recent ?? [])].reverse(), memberId, remoteAudience),
     updatedNoteTitles: (notes ?? []).map((n) => n.title),
@@ -274,6 +276,7 @@ async function callAgent(agent: AgentRow, memberId: string, roomId: string, room
     agentMemberId: memberId,
     imageMessage,
     members: audienceCtx.members,
+    participantsLine: participantsLine(audienceCtx),
     agentName: agent.name,
     agentRole: agent.role as AgentRole,
     roomName,

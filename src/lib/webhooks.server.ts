@@ -11,6 +11,7 @@ import { activeImageForTrigger, type ActiveImage } from "./image-turn.server";
 import { canSeeImageDescription, messageForAgent } from "./image-audience";
 import { recognitionSentence } from "./image-recognition";
 import { loadAudienceContext } from "./image-audience.server";
+import { participantsPayload } from "./room-participants";
 import { holdUntilRelease, releaseScheduleFor, repliesStopped } from "./parallel-schedule.server";
 import {
   countNonHumanStreak,
@@ -335,6 +336,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
         },
         mentioned,
         recent_messages: recentMessages,
+        ...participantsPayload(audienceCtx),
         ...(turnId ? { turn_id: turnId } : {}),
         ...(withPush ? { blackboard_push: push } : {}),
         ...(mcpEndpoint ? { mcp_endpoint: mcpEndpoint } : {}),
