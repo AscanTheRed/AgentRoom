@@ -4,7 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Tables } from "@/integrations/supabase/types";
 import { detectAgentVision } from "@/lib/agents.functions";
 import { assertLoopbackUrl, describeImageLocal, LOCAL_BROWSER, LOCAL_RUNNERS, readLocalKey } from "@/lib/local-llm";
-import { describeRoomImage } from "@/lib/rooms.functions";
+import { describeRoomImage, getRoomRecognitionCandidates } from "@/lib/rooms.functions";
+import type { RecognitionCandidate } from "@/lib/recognition";
 import { isLocalLlmAgent, pickVisionDescribers, type VisionAgentCandidate } from "@/lib/vision";
 import { detectRunnerVision } from "@/lib/vision-detect";
 
@@ -32,6 +33,7 @@ export function useVision({
 }) {
   const detectServer = useServerFn(detectAgentVision);
   const describeServer = useServerFn(describeRoomImage);
+  const loadCandidates = useServerFn(getRoomRecognitionCandidates);
 
   // Agents whose supports_vision is unset (null) and whose runner can be queried for vision support.
   const probeCandidates = useMemo(
@@ -114,9 +116,15 @@ export function useVision({
   }, [agents, detectedMap, ownerId, seatedAgentIds]);
 
   const describeImage = useCallback(
-    async (imageDataUrl: string, userText: string): Promise<string> => {
+    async (imageDataUrl: string, userText: string): Promise<{ description: string; recognizedMemberIds: string[] }> => {
       if (describers.length === 0) {
         throw new Error("No vision-capable model is enabled. Turn on Vision on a local or API agent first.");
+      }
+      let candidates: RecognitionCandidate[] = [];
+      try {
+        candidates = await loadCandidates({ data: { roomId } });
+      } catch {
+        candidates = [];
       }
       let lastError: Error | null = null;
       // Never spend API tokens silently after a local model fails: fall back only within the same tier.
@@ -132,14 +140,15 @@ export function useVision({
               apiKey: readLocalKey(agent.id),
               dataUrl: imageDataUrl,
               userText,
+              candidates,
             });
-            if (res.ok && res.description) return res.description;
+            if (res.ok && res.description) return { description: res.description, recognizedMemberIds: res.recognizedMemberIds };
             if (!res.ok) lastError = new Error(res.message);
           } else {
-            const { description } = await describeServer({
+            const { description, recognizedMemberIds } = await describeServer({
               data: { roomId, agentId: agent.id, imageDataUrl, userText },
             });
-            if (description) return description;
+            if (description) return { description, recognizedMemberIds };
           }
         } catch (err) {
           lastError = err instanceof Error ? err : new Error("Could not describe the image.");
@@ -147,7 +156,7 @@ export function useVision({
       }
       throw lastError ?? new Error("Could not describe the image. Check that your vision model is running and try again.");
     },
-    [describers, describeServer, roomId],
+    [describers, describeServer, loadCandidates, roomId],
   );
 
   return {

@@ -9,6 +9,7 @@ import { triggersAgents } from "./notices";
 import { formatMessageWithImage } from "./vision";
 import { activeImageForTrigger, type ActiveImage } from "./image-turn.server";
 import { canSeeImageDescription, messageForAgent } from "./image-audience";
+import { recognizedSelf } from "./image-recognition";
 import { loadAudienceContext } from "./image-audience.server";
 import { holdUntilRelease, releaseScheduleFor, repliesStopped } from "./parallel-schedule.server";
 import {
@@ -151,7 +152,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
   const [{ data: message }, { data: room }] = await Promise.all([
     supabaseAdmin
       .from("messages")
-      .select("id, room_id, seq, sender_kind, human_only, sender_member_id, sender_name, sender_role, body, image_description, image_audience_member_ids, mention_member_ids, created_at, run_id, release_delays_ms")
+      .select("id, room_id, seq, sender_kind, human_only, sender_member_id, sender_name, sender_role, body, image_description, image_audience_member_ids, image_recognized_member_ids, mention_member_ids, created_at, run_id, release_delays_ms")
       .eq("id", messageId)
       .maybeSingle(),
     supabaseAdmin.from("rooms").select("id, name, kind, turn_mode, max_auto_turns, room_type, blackboard_pushed_at, blackboard_pushed_by_name").eq("id", roomId).maybeSingle(),
@@ -238,7 +239,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
     try {
       let query = supabaseAdmin
         .from("messages")
-        .select("id, seq, sender_kind, sender_name, body, image_description, image_audience_member_ids, mention_member_ids, created_at")
+        .select("id, seq, sender_kind, sender_name, body, image_description, image_audience_member_ids, image_recognized_member_ids, mention_member_ids, created_at")
         .eq("room_id", roomId)
         .eq("human_only", false);
       // Sequential turn announcements carry the message that started the run; the history must
@@ -296,6 +297,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
         imageDescription: viewed.image_description,
         includeInstruction: false,
         style: "body",
+        recognizedSelf: recognizedSelf(viewed, target.memberId),
       });
       return {
         id: m.id,
@@ -326,6 +328,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
             imageDescription: seen.image_description,
             includeInstruction: includeImageInstruction,
             style: "body",
+            recognizedSelf: recognizedSelf(seen, target.memberId),
           }),
           ...(seen.image_description ? { image_description: seen.image_description } : {}),
           created_at: message.created_at,

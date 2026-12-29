@@ -178,7 +178,7 @@ function RoomPage() {
     };
   }, [orchestrate, pickSpeakers, queryClient, roomId]);
   const sendMutation = useMutation({
-    mutationFn: ({ body, image }: { body: string; image?: { dataUrl: string; description: string }; everyone: boolean }) =>
+    mutationFn: ({ body, image }: { body: string; image?: { dataUrl: string; description: string; recognizedMemberIds?: string[] }; everyone: boolean }) =>
       send({ data: { roomId, body, ...(image ? { image } : {}) } }),
     onSuccess: ({ messageId, hasAgents }, { everyone }) => {
       void queryClient.invalidateQueries({ queryKey: ["messages", roomId] });
@@ -193,12 +193,12 @@ function RoomPage() {
   });
 
   async function handleSend(body: string, image?: ProcessedImage): Promise<boolean> {
-    let preparedPayload: { dataUrl: string; description: string } | undefined;
+    let preparedPayload: { dataUrl: string; description: string; recognizedMemberIds?: string[] } | undefined;
     if (image) {
       setDescribingImage(true);
       try {
-        const description = await vision.describeImage(image.dataUrl, body);
-        preparedPayload = { dataUrl: image.dataUrl, description };
+        const described = await vision.describeImage(image.dataUrl, body);
+        preparedPayload = { dataUrl: image.dataUrl, description: described.description, recognizedMemberIds: described.recognizedMemberIds };
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Could not describe the image.");
         return false;

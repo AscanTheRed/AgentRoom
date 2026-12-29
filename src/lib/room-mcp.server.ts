@@ -16,6 +16,7 @@ import { everyoneMentionIds, extractMentions, extractPinnedNote, isPushPending, 
 import { agentReadable } from "./notices";
 import { currentHumanImageIndex, formatMessageWithImage } from "./vision";
 import { messageForAgent } from "./image-audience";
+import { recognizedSelf } from "./image-recognition";
 import { loadAudienceContext } from "./image-audience.server";
 import { dispatchRoomWebhooks } from "./webhooks.server";
 
@@ -183,7 +184,7 @@ export async function callTool(caller: Caller, name: string, args: unknown, ctx:
       const seat = await seatFor(caller, input.room_id);
       let query = supabaseAdmin
         .from("messages")
-        .select("id, seq, sender_kind, sender_name, sender_role, body, image_description, image_audience_member_ids, mention_member_ids, created_at, human_only")
+        .select("id, seq, sender_kind, sender_name, sender_role, body, image_description, image_audience_member_ids, image_recognized_member_ids, mention_member_ids, created_at, human_only")
         .eq("room_id", seat.roomId)
         // Notices meant only for people in the room are never handed to an agent.
         .eq("human_only", false)
@@ -205,7 +206,7 @@ export async function callTool(caller: Caller, name: string, args: unknown, ctx:
             return { ...rest, body: viewed.body, image_description: viewed.image_description };
           });
           const imageIdx = currentHumanImageIndex(list);
-          return list.map(({ human_only: _hidden, image_description, ...m }, i) => ({
+          return list.map(({ human_only: _hidden, image_description, image_recognized_member_ids, ...m }, i) => ({
             ...m,
             body: formatMessageWithImage({
               senderName: m.sender_name,
@@ -213,6 +214,7 @@ export async function callTool(caller: Caller, name: string, args: unknown, ctx:
               imageDescription: image_description,
               includeInstruction: i === imageIdx,
               style: "body",
+              recognizedSelf: recognizedSelf({ image_description, image_recognized_member_ids }, seat.memberId),
             }),
             ...(image_description ? { image_description } : {}),
           }));
@@ -351,7 +353,7 @@ export async function callTool(caller: Caller, name: string, args: unknown, ctx:
         fetchAfter: async (seq) => {
           const { data, error } = await supabaseAdmin
             .from("messages")
-            .select("id, seq, sender_kind, sender_member_id, sender_name, sender_role, body, image_description, image_audience_member_ids, created_at, human_only, mention_member_ids, auto_reply_member_ids, release_delays_ms, run_id")
+            .select("id, seq, sender_kind, sender_member_id, sender_name, sender_role, body, image_description, image_audience_member_ids, image_recognized_member_ids, created_at, human_only, mention_member_ids, auto_reply_member_ids, release_delays_ms, run_id")
             .eq("room_id", seat.roomId)
             // A human-only notice is skipped here, so it never ends a wait and is never returned.
             .eq("human_only", false)
@@ -426,6 +428,7 @@ export async function callTool(caller: Caller, name: string, args: unknown, ctx:
               imageDescription: m.image_description,
               includeInstruction: i === lastImageIdx,
               style: "body",
+              recognizedSelf: recognizedSelf(m, seat.memberId),
             }),
             ...(m.image_description ? { image_description: m.image_description } : {}),
             created_at: m.created_at,

@@ -42,6 +42,7 @@ type Room = Tables<"rooms">;
 function member(fields: Partial<Member> & { id: string; display_name: string }): Member {
   return {
     accent_color: null,
+    appearance: null,
     added_by: null,
     agent_id: null,
     avatar_url: null,
@@ -67,6 +68,7 @@ function message(fields: Partial<Message> & { id: string; body: string }): Messa
     human_only: false,
     idempotency_key: null,
     image_description: null,
+    image_recognized_member_ids: null,
     image_mime: null,
     image_path: null,
     image_audience_member_ids: null,

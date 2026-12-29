@@ -25,6 +25,7 @@ import {
 } from "@/lib/agent-presets";
 import { avatarSetFor } from "@/lib/avatars";
 import { defaultAvatarForStart } from "@/lib/default-avatars";
+import { appearanceForEdit, MAX_APPEARANCE_CHARS, presetAppearance } from "@/lib/appearance";
 import {
   assertLoopbackUrl,
   connectorForRoad,
@@ -147,6 +148,9 @@ export function AgentDialog({
   const detectServerVision = useServerFn(detectAgentVision);
   const [systemPrompt, setSystemPrompt] = useState("");
   const [mcpUrl, setMcpUrl] = useState("");
+  const [appearance, setAppearance] = useState("");
+  // Untouched fields follow the default of the current MCP URL; edited or saved custom text stays.
+  const [appearanceTouched, setAppearanceTouched] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [avatarChosenByUser, setAvatarChosenByUser] = useState(false);
   const [accent, setAccent] = useState<AgentAccentColor | null>(null);
@@ -199,6 +203,8 @@ export function AgentDialog({
     if (p.tab === "local" && !p.name) setName(firstRunner.agentName);
     setSystemPrompt("");
     setMcpUrl(p.mcpUrl ?? "");
+    setAppearance(presetAppearance(p.mcpUrl));
+    setAppearanceTouched(false);
     if (!agent && (resetAvatarChoice || !avatarChosenByUser)) {
       setAvatar(defaultAvatarForStart(p.tab, p.muse ? "Muse" : p.name ?? ""));
     }
@@ -304,6 +310,8 @@ export function AgentDialog({
       setSupportsVision(agent.supports_vision ?? null);
       setDetectedVision(null);
       setMcpUrl(agent.mcp_url ?? "");
+      setAppearance(appearanceForEdit(agent.appearance, agent.mcp_url));
+      setAppearanceTouched(agent.appearance !== null && agent.appearance !== undefined);
       setAvatar(agent.avatar_url);
       setAccent(agentAccentColor(agent.accent_color));
     } else {
@@ -372,6 +380,7 @@ export function AgentDialog({
               connector: "external",
               avatar,
               accentColor: accent,
+              appearance,
               // Muse has no webhook section: a new Muse gets no webhook, an existing one keeps what was saved.
               webhookUrl: showWebhook ? hook.url.trim() || null : (savedHookUrl ?? null),
               webhookTrigger: showWebhook ? hook.trigger : (savedHookTrigger ?? "all"),
@@ -382,7 +391,7 @@ export function AgentDialog({
               ...(!showWebhook ? {} : clearSecret ? { webhookSecret: null } : hook.secret ? { webhookSecret: hook.secret } : {}),
             }
           : isMcp
-            ? { ...(agent ? { id: agent.id } : {}), name, role, connector: "mcp_remote", mcpUrl, avatar, accentColor: accent }
+            ? { ...(agent ? { id: agent.id } : {}), name, role, connector: "mcp_remote", mcpUrl, avatar, accentColor: accent, appearance }
             : isLocal
               ? {
                   ...(agent ? { id: agent.id } : {}),
@@ -397,6 +406,7 @@ export function AgentDialog({
                   supportsVision: supportsVision ?? detectedVision,
                   avatar,
                   accentColor: accent,
+                  appearance,
                   // The direct road's key stays in this browser; only a tunnel key is stored on the server.
                   ...(road === "tunnel" && apiKey.trim() ? { apiKey } : {}),
                 }
@@ -411,6 +421,7 @@ export function AgentDialog({
               supportsVision: supportsVision ?? detectedVision,
               avatar,
               accentColor: accent,
+              appearance,
               ...(apiKey.trim() ? { apiKey } : {}),
             },
       }),
@@ -580,6 +591,22 @@ export function AgentDialog({
           </HelpTip>
         </div>
         <AvatarPicker value={avatar} onChange={chooseAvatar} name={name} role={role} suggested={avatarSetFor("agent", role)} idPrefix={`agent-${tab}`} />
+      </div>
+      <div className="space-y-2 sm:col-span-2">
+        <Label htmlFor="agent-appearance">Appearance</Label>
+        <Textarea
+          id="agent-appearance"
+          rows={5}
+          className="min-h-32"
+          maxLength={MAX_APPEARANCE_CHARS}
+          value={appearance}
+          onChange={(e) => { setAppearance(e.target.value); setAppearanceTouched(true); }}
+          placeholder="Long blonde hair with a side braid, blue eyes"
+          aria-describedby="agent-appearance-hint"
+        />
+        <p id="agent-appearance-hint" className="text-xs text-muted-foreground">
+          Optional. Describe stable traits such as hair color, hairstyle and eyes. You can add typical outfits as "often wears ...". Leave it empty if this agent shouldn't be recognized in shared images.
+        </p>
       </div>
     </div>
   );
@@ -978,7 +1005,11 @@ export function AgentDialog({
                   <p>After saving, a sign-in window opens where you approve access (OAuth). The agent turns Connected once you do; use Reconnect if it ever needs it again.</p>
                 </>,
               )}
-              <Input id="agent-mcp" value={mcpUrl} onChange={(e) => setMcpUrl(e.target.value)} placeholder="https://mcp.animates.ai/mcp/yuki" className="font-mono text-xs" />
+              <Input id="agent-mcp" value={mcpUrl} onChange={(e) => {
+                const next = e.target.value;
+                setMcpUrl(next);
+                if (!appearanceTouched) setAppearance(presetAppearance(next));
+              }} placeholder="https://mcp.animates.ai/mcp/yuki" className="font-mono text-xs" />
               <p className="text-xs text-muted-foreground">After saving, a window opens where you approve access. The agent turns Connected once you do.</p>
             </div>
           </div>

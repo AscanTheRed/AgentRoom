@@ -50,6 +50,7 @@ type Message = Tables<"messages">;
 function agent(fields: Partial<Agent> & { id: string; name: string }): Agent {
   return {
     accent_color: null,
+    appearance: null,
     avatar_url: null,
     base_url: null,
     can_write_blackboard: false,
@@ -81,6 +82,7 @@ function message(fields: Partial<Message> & { id: string; body: string }): Messa
     human_only: false,
     idempotency_key: null,
     image_description: null,
+    image_recognized_member_ids: null,
     image_mime: null,
     image_path: null,
     image_audience_member_ids: null,

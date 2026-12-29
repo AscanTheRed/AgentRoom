@@ -193,7 +193,7 @@ async function buildRemotePrompt(
     .maybeSingle();
   let recentQuery = supabaseAdmin
     .from("messages")
-    .select("id, sender_kind, sender_member_id, sender_name, body, image_description, image_audience_member_ids, mention_member_ids")
+    .select("id, sender_kind, sender_member_id, sender_name, body, image_description, image_audience_member_ids, image_recognized_member_ids, mention_member_ids")
     .eq("room_id", roomId)
     .neq("sender_kind", "system")
     .eq("human_only", false)
@@ -261,7 +261,7 @@ async function callAgent(agent: AgentRow, memberId: string, roomId: string, room
   }
   const [{ data: notes }, { data: recent }, push] = await Promise.all([
     supabaseAdmin.from("blackboard_notes").select("title, body, author_name").eq("room_id", roomId).order("updated_at", { ascending: false }).limit(30),
-    supabaseAdmin.from("messages").select("id, sender_kind, sender_member_id, sender_name, body, image_description, image_audience_member_ids, mention_member_ids").eq("room_id", roomId).neq("sender_kind", "system").eq("human_only", false).order("created_at", { ascending: false }).limit(CONTEXT_MESSAGE_LIMIT),
+    supabaseAdmin.from("messages").select("id, sender_kind, sender_member_id, sender_name, body, image_description, image_audience_member_ids, image_recognized_member_ids, mention_member_ids").eq("room_id", roomId).neq("sender_kind", "system").eq("human_only", false).order("created_at", { ascending: false }).limit(CONTEXT_MESSAGE_LIMIT),
     pendingPush(roomId, memberId),
   ]);
   const instructions = [...(push ? [pushedNotice(push.by)] : []), ...(ctx.round ? roundInstructions(ctx.round) : [])];
@@ -269,6 +269,7 @@ async function callAgent(agent: AgentRow, memberId: string, roomId: string, room
   const runImage = ctx.runId ? await imageForRun(roomId, ctx.runId, memberId) : undefined;
   const imageMessage = runImage ? messageForAgent(runImage, memberId, audienceCtx) : runImage;
   const prompt = buildAgentPrompt({
+    agentMemberId: memberId,
     imageMessage,
     agentName: agent.name,
     agentRole: agent.role as AgentRole,

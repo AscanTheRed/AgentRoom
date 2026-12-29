@@ -20,6 +20,8 @@ import {
   SERVER_VISION_TIMEOUT_MS,
   type AllowedImageMime,
 } from "./vision";
+import { parseRecognition, visionMaxTokens, withRecognitionPrompt } from "./recognition";
+import { loadRecognitionCandidates } from "./recognition.server";
 import { detectRunnerVision } from "./vision-detect";
 
 /** Validates an uploaded image data URL and writes it into local uploads/chat-images/<roomId>/. */
@@ -49,7 +51,7 @@ export function deleteRoomChatImages(roomId: string): void {
 export async function describeImageWithServerAgent(
   userId: string,
   input: { roomId: string; agentId: string; imageDataUrl: string; userText?: string | undefined },
-): Promise<{ description: string }> {
+): Promise<{ description: string; recognizedMemberIds: string[] }> {
   await requireMember(input.roomId, userId);
   const { bytes, mime } = parseImageDataUrl(input.imageDataUrl);
   const { data: room } = await supabaseAdmin.from("rooms").select("created_by").eq("id", input.roomId).maybeSingle();
@@ -72,6 +74,7 @@ export async function describeImageWithServerAgent(
 
   const base = assertPublicHttpsUrl(agent.base_url || DEFAULT_BASE_URL, "Base URL").toString().replace(/\/+$/, "");
   const secrets = await loadSecrets(agent.id);
+  const candidates = await loadRecognitionCandidates(input.roomId);
   const canonicalDataUrl = `data:${mime};base64,${Buffer.from(bytes).toString("base64")}`;
 
   let response: Response;
@@ -81,8 +84,8 @@ export async function describeImageWithServerAgent(
       headers: chatHeaders(secrets.apiKey),
       body: JSON.stringify({
         model: agent.model,
-        messages: buildVisionMessages(canonicalDataUrl, input.userText),
-        max_tokens: 450,
+        messages: withRecognitionPrompt(buildVisionMessages(canonicalDataUrl, input.userText), candidates),
+        max_tokens: visionMaxTokens(candidates),
         temperature: 0.2,
       }),
       signal: AbortSignal.timeout(SERVER_VISION_TIMEOUT_MS),
@@ -99,11 +102,12 @@ export async function describeImageWithServerAgent(
     throw new Error(payload?.error?.message ?? `The vision model answered ${response.status}.`);
   }
   const raw = payload?.choices?.[0]?.message?.content ?? "";
-  const description = cleanVisionDescription(raw);
+  const parsed = parseRecognition(raw, candidates);
+  const description = cleanVisionDescription(parsed.text);
   if (!description) {
     throw new Error("The vision model returned an empty description.");
   }
-  return { description };
+  return { description, recognizedMemberIds: parsed.recognizedMemberIds };
 }
 
 /** Server-side vision capability detection for openai_compatible (tunnel / API) agents. */

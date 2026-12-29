@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { AgentAccentColor } from "./accent-colors";
 import { loadSecrets, saveSecrets } from "./agent-secrets.server";
 import { normalizeAvatar } from "./avatars";
+import { appearanceToStore } from "./appearance";
 import { LOCAL_BROWSER, normalizeLoopbackUrl, type LocalRunnerId } from "./local-llm";
 import { startOAuth } from "./mcp-oauth.server";
 import { museSettings } from "./muse";
@@ -32,6 +33,8 @@ export interface SaveAgentInput {
   mcpUrl?: string | undefined;
   /** A value sets the avatar, null removes it, undefined keeps the saved one. */
   avatar?: string | null | undefined;
+  /** Optional appearance text. Undefined keeps the saved value. */
+  appearance?: string | null | undefined;
   /** Message border color: a palette key or a custom "#rrggbb" sets it, null returns to the default (role) color, undefined keeps the saved one. */
   accentColor?: AgentAccentColor | null | undefined;
   /** External agents only. webhookSecret: a string sets it, null clears it, undefined keeps the saved one. */
@@ -52,12 +55,12 @@ export interface SaveAgentResult {
 }
 
 async function ownedAgent(userId: string, agentId: string) {
-  const { data } = await supabaseAdmin.from("agents").select("id, connector, mcp_url, base_url, status, local_runner").eq("id", agentId).eq("owner_id", userId).maybeSingle();
+  const { data } = await supabaseAdmin.from("agents").select("id, connector, mcp_url, base_url, status, local_runner, appearance").eq("id", agentId).eq("owner_id", userId).maybeSingle();
   if (!data) throw new Error("Agent not found.");
   return data;
 }
 
-async function saveExternalAgent(userId: string, input: SaveAgentInput, existingId: string | null, avatarField: { avatar_url?: string | null; accent_color?: AgentAccentColor | null }): Promise<SaveAgentResult> {
+async function saveExternalAgent(userId: string, input: SaveAgentInput, existingId: string | null, avatarField: { avatar_url?: string | null; accent_color?: AgentAccentColor | null; appearance?: string | null }): Promise<SaveAgentResult> {
   const webhookUrl = cleanWebhookUrl(input.webhookUrl);
   const webhookTrigger: WebhookTrigger = input.webhookTrigger ?? "all";
   const secret = input.webhookSecret === undefined ? undefined : normalizeWebhookSecret(input.webhookSecret);
@@ -128,7 +131,17 @@ export async function saveAgent(userId: string, input: SaveAgentInput): Promise<
     ...(input.avatar === undefined ? {} : { avatar_url: normalizeAvatar(input.avatar, userId) }),
     ...(input.accentColor === undefined ? {} : { accent_color: input.accentColor }),
   };
-  if (input.connector === "external") return saveExternalAgent(userId, input, existing?.id ?? null, avatarField);
+  const appearanceField =
+    input.appearance === undefined
+      ? {}
+      : {
+          appearance: appearanceToStore({
+            typed: input.appearance ?? "",
+            previous: existing?.appearance,
+            mcpUrl: input.connector === "mcp_remote" ? input.mcpUrl : existing?.mcp_url,
+          }),
+        };
+  if (input.connector === "external") return saveExternalAgent(userId, input, existing?.id ?? null, { ...avatarField, ...appearanceField });
 
   if (input.connector === LOCAL_BROWSER) {
     // "Direct from this browser": the address is on the owner's own PC. It is only stored here;
@@ -150,6 +163,7 @@ export async function saveAgent(userId: string, input: SaveAgentInput): Promise<
       status: "connected",
       status_detail: null,
       ...avatarField,
+      ...appearanceField,
     };
     if (existing) {
       // Leaving the tunnel road: a key saved for the tunnel address is dropped before the address changes.
@@ -187,6 +201,7 @@ export async function saveAgent(userId: string, input: SaveAgentInput): Promise<
       ...(switchingRoad ? { connector: "openai_compatible", status: "connected", status_detail: null } : {}),
       ...(localRunner ? { local_runner: localRunner } : {}),
       ...avatarField,
+      ...appearanceField,
     };
     let agentId: string;
     if (existing) {
@@ -221,6 +236,7 @@ export async function saveAgent(userId: string, input: SaveAgentInput): Promise<
         role: input.role,
         mcp_url: mcpUrl,
         ...avatarField,
+        ...appearanceField,
         ...(urlChanged ? { status: "needs_auth", status_detail: null } : {}),
       })
       .eq("id", existing.id);
@@ -230,7 +246,7 @@ export async function saveAgent(userId: string, input: SaveAgentInput): Promise<
   }
   const { data, error } = await supabaseAdmin
     .from("agents")
-    .insert({ name: input.name, role: input.role, connector: "mcp_remote", mcp_url: mcpUrl, owner_id: userId, status: "needs_auth", ...avatarField })
+    .insert({ name: input.name, role: input.role, connector: "mcp_remote", mcp_url: mcpUrl, owner_id: userId, status: "needs_auth", ...avatarField, ...appearanceField })
     .select("id")
     .single();
   if (error || !data) throw new Error("Could not save the agent.");

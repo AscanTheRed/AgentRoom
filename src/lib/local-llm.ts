@@ -5,6 +5,7 @@
 // browser's storage: covered by src/test/local-llm.test.ts.
 import { parseAutoDecision, type AutoCandidate } from "./auto-mode";
 import { buildVisionMessages, cleanVisionDescription, LOCAL_VISION_TIMEOUT_MS } from "./vision";
+import { parseRecognition, visionMaxTokens, withRecognitionPrompt, type RecognitionCandidate } from "./recognition";
 import { chatBody, chatHeaders, cleanNote, readChatReply, type AdapterReply, type ChatCompletion } from "./openai-chat";
 import type { AgentPrompt } from "./turns";
 import { assertPublicHttpsUrl } from "./url-safety";
@@ -329,9 +330,10 @@ export async function describeImageLocal(input: {
   apiKey?: string | undefined;
   dataUrl: string;
   userText?: string | undefined;
+  candidates?: readonly RecognitionCandidate[] | undefined;
   timeoutMs?: number | undefined;
   fetchImpl?: typeof fetch | undefined;
-}): Promise<{ ok: true; description: string } | { ok: false; message: string }> {
+}): Promise<{ ok: true; description: string; recognizedMemberIds: string[] } | { ok: false; message: string }> {
   let base: string;
   try {
     base = normalizeLoopbackUrl(input.baseUrl);
@@ -346,8 +348,8 @@ export async function describeImageLocal(input: {
       headers: chatHeaders(input.apiKey),
       body: JSON.stringify({
         model: input.model,
-        messages: buildVisionMessages(input.dataUrl, input.userText),
-        max_tokens: 450,
+        messages: withRecognitionPrompt(buildVisionMessages(input.dataUrl, input.userText), input.candidates ?? []),
+        max_tokens: visionMaxTokens(input.candidates ?? []),
         temperature: 0.2,
       }),
       signal: AbortSignal.timeout(input.timeoutMs ?? LOCAL_VISION_TIMEOUT_MS),
@@ -366,7 +368,8 @@ export async function describeImageLocal(input: {
     return { ok: false, message: payload?.error?.message ?? `The local vision model answered ${response.status}.` };
   }
   const raw = payload?.choices?.[0]?.message?.content ?? "";
-  const description = cleanVisionDescription(raw);
+  const parsed = parseRecognition(raw, input.candidates ?? []);
+  const description = cleanVisionDescription(parsed.text);
   if (!description) return { ok: false, message: "The local vision model returned an empty description." };
-  return { ok: true, description };
+  return { ok: true, description, recognizedMemberIds: parsed.recognizedMemberIds };
 }

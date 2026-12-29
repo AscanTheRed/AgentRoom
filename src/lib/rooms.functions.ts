@@ -10,6 +10,7 @@ import * as rooms from "./rooms.server";
 import * as summary from "./summary.server";
 import * as tokens from "./tokens.server";
 import { describeImageWithServerAgent } from "./vision.server";
+import { recognitionCandidatesForUser } from "./recognition.server";
 
 const id = z.string().uuid();
 const role = z.enum(["companion", "advisor", "specialist"]);
@@ -186,6 +187,7 @@ export const sendMessage = createServerFn({ method: "POST" })
           .object({
             dataUrl: z.string().min(30).max(12_000_000),
             description: z.string().trim().min(1).max(4000),
+            recognizedMemberIds: z.array(id).max(50).optional(),
           })
           .optional(),
       })
@@ -193,6 +195,11 @@ export const sendMessage = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(({ data, context }) => rooms.sendMessage(context.userId, data.roomId, data.body, data.image));
+
+export const getRoomRecognitionCandidates = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ roomId: id }).parse(d))
+  .handler(({ data, context }) => recognitionCandidatesForUser(context.userId, data.roomId));
 
 export const describeRoomImage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -334,6 +341,7 @@ export const createRoomToken = createServerFn({ method: "POST" })
         webhookSecret: webhookSecret.optional(),
         webhookTrigger: webhookTrigger.optional(),
         avatar: avatar.optional(),
+        appearance: z.string().max(2000).nullable().optional(),
         isMuse: z.boolean().optional(), incomingKind: z.enum(["grokbot", "muse", "other"]).optional(),
         museEmail: museEmail.optional(),
       })
@@ -345,7 +353,7 @@ export const updateRoomTokenWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
     z
-      .object({ tokenId: id, webhookUrl, webhookSecret: webhookSecret.optional(), webhookTrigger, avatar: avatar.optional(), isMuse: z.boolean().optional(), incomingKind: z.enum(["grokbot", "muse", "other"]).optional(), museEmail: museEmail.optional() })
+      .object({ tokenId: id, webhookUrl, webhookSecret: webhookSecret.optional(), webhookTrigger, avatar: avatar.optional(), appearance: z.string().max(2000).nullable().optional(), isMuse: z.boolean().optional(), incomingKind: z.enum(["grokbot", "muse", "other"]).optional(), museEmail: museEmail.optional() })
       .parse(d),
   )
   .handler(({ data, context }) =>
@@ -354,6 +362,7 @@ export const updateRoomTokenWebhook = createServerFn({ method: "POST" })
       webhookSecret: data.webhookSecret,
       webhookTrigger: data.webhookTrigger,
       avatar: data.avatar,
+      appearance: data.appearance,
       isMuse: data.isMuse,
       museEmail: data.museEmail,
       incomingKind: data.incomingKind,

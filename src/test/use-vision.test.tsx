@@ -11,7 +11,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/agents.functions", () => ({ detectAgentVision: m.detectServer }));
-vi.mock("@/lib/rooms.functions", () => ({ describeRoomImage: m.describeServer }));
+vi.mock("@/lib/rooms.functions", () => ({ describeRoomImage: m.describeServer, getRoomRecognitionCandidates: async () => [] }));
 vi.mock("@/lib/local-llm", () => ({
   LOCAL_BROWSER: "local_browser",
   LOCAL_RUNNERS: [{ id: "lmstudio" }, { id: "ollama" }, { id: "atomic" }, { id: "custom" }],
@@ -88,8 +88,8 @@ describe("useVision describer fallback", () => {
       .mockRejectedValueOnce(new Error("failed"))
       .mockResolvedValueOnce({ ok: true, description: "a cat" });
     const { result } = setup([agent("one"), agent("two"), cloud("paid")]);
-    await expect(result.current.describeImage("data:image/png;base64,AA==", "")).resolves.toBe(
-      "a cat",
+    await expect(result.current.describeImage("data:image/png;base64,AA==", "")).resolves.toEqual(
+      expect.objectContaining({ description: "a cat" }),
     );
     expect(m.describeServer).not.toHaveBeenCalled();
   });
@@ -97,8 +97,8 @@ describe("useVision describer fallback", () => {
   it("uses API models and falls back between them when there is no local vision model", async () => {
     m.describeServer.mockRejectedValueOnce(new Error("failed"));
     const { result } = setup([cloud("one"), cloud("two")]);
-    await expect(result.current.describeImage("data:image/png;base64,AA==", "")).resolves.toBe(
-      "cloud description",
+    await expect(result.current.describeImage("data:image/png;base64,AA==", "")).resolves.toEqual(
+      expect.objectContaining({ description: "cloud description" }),
     );
     expect(m.describeServer).toHaveBeenCalledTimes(2);
   });

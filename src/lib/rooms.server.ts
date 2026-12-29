@@ -12,6 +12,8 @@ import { byRoomOrder, clampAutoTurns, drawParallelSchedule, everyoneMentionIds, 
 import { dispatchRoomWebhooks } from "./webhooks.server";
 import { imageAudienceAtSave } from "./image-audience";
 import { cleanVisionDescription } from "./vision";
+import { parseRecognition } from "./recognition";
+import { loadRecognitionCandidates } from "./recognition.server";
 import { deleteRoomChatImages, saveChatImage } from "./vision.server";
 
 export async function requireMember(roomId: string, userId: string) {
@@ -305,7 +307,7 @@ export async function sendMessage(
   userId: string,
   roomId: string,
   body: string,
-  image?: { dataUrl: string; description: string } | undefined,
+  image?: { dataUrl: string; description: string; recognizedMemberIds?: string[] | undefined } | undefined,
 ) {
   const me = await requireMember(roomId, userId);
   const { data: room } = await supabaseAdmin.from("rooms").select("room_type, turn_mode, kind").eq("id", roomId).maybeSingle();
@@ -319,12 +321,25 @@ export async function sendMessage(
   // a person's @mention of enabled agents makes only those agents answer that message.
   const trimmedBody = body.trim();
   if (!trimmedBody && !image) throw new Error("Write a message or attach an image.");
-  let imageFields: { image_path?: string; image_mime?: string; image_description?: string; image_audience_member_ids?: string[] | null } = {};
+  let imageFields: { image_path?: string; image_mime?: string; image_description?: string; image_audience_member_ids?: string[] | null; image_recognized_member_ids?: string[] | null } = {};
   if (image) {
-    const description = cleanVisionDescription(image.description);
+    const candidates = await loadRecognitionCandidates(roomId);
+    // The describing step already resolved recognition. If it sent its result (even an empty
+    // list), only strip leftover markers here: do not infer names again from the description.
+    const parsed = parseRecognition(image.description, candidates, {
+      fallback: image.recognizedMemberIds === undefined,
+    });
+    const description = cleanVisionDescription(parsed.text);
     if (!description) throw new Error("Could not describe the image. Please try again.");
+    const allowed = new Set(candidates.map((c) => c.memberId));
+    const recognized = [...new Set([...(image.recognizedMemberIds ?? []), ...parsed.recognizedMemberIds])].filter((id) => allowed.has(id));
     const saved = saveChatImage(roomId, image.dataUrl);
-    imageFields = { image_path: saved.imagePath, image_mime: saved.imageMime, image_description: description };
+    imageFields = {
+      image_path: saved.imagePath,
+      image_mime: saved.imageMime,
+      image_description: description,
+      image_recognized_member_ids: recognized.length > 0 ? recognized : null,
+    };
   }
   // Mentions and @everyone are computed ONLY from the human's own text, never from image_description.
   const everyoneIds = mentionedOnlyRoom(room) ? everyoneMentionIds(trimmedBody, others, me.id) : [];

@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { MAX_APPEARANCE_CHARS } from "@/lib/appearance";
 import {
   Select,
   SelectContent,
@@ -182,6 +184,7 @@ function WebhookEditor({
     agentName: string;
     role: string | null;
     avatarUrl: string | null;
+    appearance?: string | null;
     webhookUrl: string | null;
     webhookTrigger: WebhookTrigger;
     has_webhook_secret: boolean;
@@ -199,6 +202,7 @@ function WebhookEditor({
   });
   const [clearSecret, setClearSecret] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(token.avatarUrl);
+  const [appearance, setAppearance] = useState(token.appearance ?? "");
   const [muse, setMuse] = useState<MuseForm>({ isMuse: token.isMuse, email: token.museEmail ?? "" });
   const [kind, setKind] = useState<IncomingKind>(token.isMuse || token.incomingKind === "muse" ? "muse" : token.incomingKind === "grokbot" ? "grokbot" : "other");
   const setup = { webhook: kind !== "muse", activation: kind === "muse" };
@@ -219,6 +223,7 @@ function WebhookEditor({
                 : {}),
           webhookTrigger: setup.webhook ? form.trigger : token.webhookTrigger,
           avatar,
+          appearance,
           isMuse: kind === "muse",
           museEmail: kind === "muse" ? muse.email.trim() || null : null,
           incomingKind: kind,
@@ -240,6 +245,11 @@ function WebhookEditor({
         suggested={avatarSetFor("external", token.role)}
         idPrefix={`ext-${token.id}`}
       />
+      <div className="space-y-2">
+        <Label htmlFor="ext-edit-appearance">Appearance</Label>
+        <Textarea id="ext-edit-appearance" rows={5} className="min-h-32" maxLength={MAX_APPEARANCE_CHARS} value={appearance} onChange={(e) => setAppearance(e.target.value)} aria-describedby="ext-edit-appearance-hint" />
+        <p id="ext-edit-appearance-hint" className="text-xs text-muted-foreground">Optional. Describe stable traits such as hair color, hairstyle and eyes. You can add typical outfits as "often wears ...". Leave it empty if this agent shouldn't be recognized in shared images.</p>
+      </div>
       {setup.webhook && (
         <WebhookFields
           grokBot={kind === "grokbot"}
@@ -568,6 +578,7 @@ function ExternalTab({ roomId, roomName }: { roomId: string; roomName: string })
   const [hook, setHook] = useState<WebhookForm>({ url: "", secret: "", trigger: "all" });
   const [editing, setEditing] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [appearance, setAppearance] = useState("");
   const [muse, setMuse] = useState<MuseForm>(EMPTY_MUSE);
   const [incomingKind, setIncomingKind] = useState<IncomingKind>("grokbot");
   // The name of the Muse the fresh token belongs to, or null when that agent is not Muse.
@@ -591,6 +602,7 @@ function ExternalTab({ roomId, roomName }: { roomId: string; roomName: string })
           webhookSecret: showWebhook ? hook.secret || null : null,
           webhookTrigger: showWebhook ? hook.trigger : "all",
           avatar,
+          appearance,
           isMuse: incomingKind === "muse",
           museEmail: incomingKind === "muse" ? muse.email.trim() || null : null,
           incomingKind,
@@ -692,6 +704,11 @@ function ExternalTab({ roomId, roomName }: { roomId: string; roomName: string })
         suggested={avatarSetFor("external", role)}
         idPrefix="ext-new"
       />
+      <div className="space-y-2">
+        <Label htmlFor="ext-appearance">Appearance</Label>
+        <Textarea id="ext-appearance" rows={5} className="min-h-32" maxLength={MAX_APPEARANCE_CHARS} value={appearance} onChange={(e) => setAppearance(e.target.value)} aria-describedby="ext-appearance-hint" />
+        <p id="ext-appearance-hint" className="text-xs text-muted-foreground">Optional. Describe stable traits such as hair color, hairstyle and eyes. You can add typical outfits as "often wears ...". Leave it empty if this agent shouldn't be recognized in shared images.</p>
+      </div>
       <IncomingKindChoice
         value={incomingKind}
         onChange={(kind) => {

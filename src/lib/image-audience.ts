@@ -130,7 +130,12 @@ export function messageForAgent<T extends AudienceMessage>(
   if (viewerMemberId && audience.includes(viewerMemberId)) return message;
   const line = hiddenImageLine(message.sender_name, audience, ctx.members);
   const body = message.body.trim() ? `${message.body}\n${line}` : line;
-  return { ...message, body, image_description: null };
+  return {
+    ...message,
+    body,
+    image_description: null,
+    ...("image_recognized_member_ids" in message ? { image_recognized_member_ids: null } : {}),
+  };
 }
 
 export function messagesForAgent<T extends AudienceMessage>(

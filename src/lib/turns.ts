@@ -2,6 +2,7 @@
 
 export type TurnMode = "mentioned" | "parallel" | "sequential" | "auto";
 import { currentHumanImageIndex, formatMessageWithImage, IMAGE_SYSTEM_INSTRUCTION } from "./vision";
+import { recognizedSelf } from "./image-recognition";
 
 export type AgentRole = "companion" | "advisor" | "specialist";
 
@@ -180,13 +181,14 @@ export interface PromptMessage {
   image_description?: string | null | undefined;
   image_audience_member_ids?: string[] | null | undefined;
   mention_member_ids?: string[] | null | undefined;
+  image_recognized_member_ids?: string[] | null | undefined;
 }
 
 function neutralise(text: string): string {
   return text.replace(/<\/?(blackboard|transcript)>/gi, "");
 }
 
-export function formatTranscript(messages: PromptMessage[]): string {
+export function formatTranscript(messages: PromptMessage[], viewerMemberId?: string | undefined): string {
   return messages
     .slice(-CONTEXT_MESSAGE_LIMIT)
     .map((m) => {
@@ -196,6 +198,7 @@ export function formatTranscript(messages: PromptMessage[]): string {
         imageDescription: m.image_description,
         includeInstruction: false,
         style: "body",
+        recognizedSelf: recognizedSelf(m, viewerMemberId),
       });
       return `[${neutralise(m.sender_name)}]: ${neutralise(content)}`;
     })
@@ -270,6 +273,8 @@ export function buildAgentPrompt(input: {
   closing?: string;
   /** The image this run answers; null for none. When omitted, inferred from the latest human message. */
   imageMessage?: PromptMessage | null | undefined;
+  /** The receiving agent, so a recognized agent is told it is in the image. */
+  agentMemberId?: string | undefined;
 }): AgentPrompt {
   const image = activeContextImage(input);
   const latestHasImage = image !== null;
@@ -287,7 +292,7 @@ export function buildAgentPrompt(input: {
     formatBlackboard(input.notes),
     "</blackboard>",
     "<transcript>",
-    formatTranscript(contextWindow(input.messages, CONTEXT_MESSAGE_LIMIT, image)),
+    formatTranscript(contextWindow(input.messages, CONTEXT_MESSAGE_LIMIT, image), input.agentMemberId),
     "</transcript>",
     input.closing ?? `Reply to the latest message as ${input.agentName}.`,
   ].join("\n");
@@ -347,6 +352,7 @@ export function buildRemoteDeltaPrompt(input: {
         imageDescription: m.image_description,
         includeInstruction,
         style: "inline",
+        recognizedSelf: recognizedSelf(m, input.agentMemberId),
       }),
     );
   }

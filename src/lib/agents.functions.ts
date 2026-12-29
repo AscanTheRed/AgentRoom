@@ -24,6 +24,7 @@ const saveSchema = z.object({
   supportsVision: z.boolean().nullable().optional(),
   mcpUrl: z.string().trim().max(500).optional(),
   avatar: z.string().trim().max(1000).nullable().optional(),
+  appearance: z.string().max(2000).nullable().optional(),
   accentColor: agentAccentColorSchema.optional(),
   webhookUrl: z.string().trim().max(2000).nullable().optional(),
   webhookSecret: z.string().max(500).nullable().optional(),

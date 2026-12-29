@@ -182,6 +182,7 @@ export type Database = {
       agents: {
         Row: {
           accent_color: string | null
+          appearance: string | null
           avatar_url: string | null
           base_url: string | null
           can_write_blackboard: boolean
@@ -203,6 +204,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accent_color?: string | null
+          appearance?: string | null
           avatar_url?: string | null
           base_url?: string | null
           can_write_blackboard?: boolean
@@ -223,6 +225,7 @@ export type Database = {
         }
         Update: {
           accent_color?: string | null
+          appearance?: string | null
           avatar_url?: string | null
           base_url?: string | null
           can_write_blackboard?: boolean
@@ -506,6 +509,7 @@ export type Database = {
           image_mime: string | null
           image_path: string | null
           image_audience_member_ids: string[] | null
+          image_recognized_member_ids: string[] | null
           mention_member_ids: string[]
           release_delays_ms: Json | null
           room_id: string
@@ -529,6 +533,7 @@ export type Database = {
           image_mime?: string | null
           image_path?: string | null
           image_audience_member_ids?: string[] | null
+          image_recognized_member_ids?: string[] | null
           mention_member_ids?: string[]
           release_delays_ms?: Json | null
           room_id: string
@@ -739,6 +744,7 @@ export type Database = {
         Row: {
           accent_color: string | null
           added_by: string | null
+          appearance: string | null
           agent_id: string | null
           avatar_url: string | null
           blackboard_push_delivered_at: string | null
@@ -758,6 +764,7 @@ export type Database = {
         Insert: {
           accent_color?: string | null
           added_by?: string | null
+          appearance?: string | null
           agent_id?: string | null
           avatar_url?: string | null
           blackboard_push_delivered_at?: string | null
@@ -776,6 +783,7 @@ export type Database = {
         Update: {
           accent_color?: string | null
           added_by?: string | null
+          appearance?: string | null
           agent_id?: string | null
           avatar_url?: string | null
           blackboard_push_delivered_at?: string | null

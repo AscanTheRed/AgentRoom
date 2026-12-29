@@ -3,7 +3,7 @@ import type { PromptMessage } from "./turns";
 import { canSeeImageDescription } from "./image-audience";
 import { loadAudienceContext } from "./image-audience.server";
 
-const FIELDS = "id, seq, sender_kind, sender_name, body, image_description, image_audience_member_ids, mention_member_ids, human_only";
+const FIELDS = "id, seq, sender_kind, sender_name, body, image_description, image_audience_member_ids, image_recognized_member_ids, mention_member_ids, human_only";
 
 export interface ActiveImage {
   message: PromptMessage;
@@ -57,6 +57,7 @@ export async function activeImageForTrigger(
       body: image.body,
       image_description: image.image_description,
       image_audience_member_ids: image.image_audience_member_ids,
+      image_recognized_member_ids: image.image_recognized_member_ids,
       mention_member_ids: image.mention_member_ids,
     },
     replied: new Set(

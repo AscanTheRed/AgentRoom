@@ -1,3 +1,4 @@
+import { sanitizeAppearance } from "./appearance";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { encryptJson, randomToken, sha256Hex } from "./crypto.server";
 import { normalizeAvatar } from "./avatars";
@@ -23,7 +24,7 @@ export async function listRoomTokens(userId: string, roomId: string) {
   await requireRoomOwner(roomId, userId);
   const { data } = await supabaseAdmin
     .from("room_mcp_tokens")
-    .select("id, token_hint, revoked_at, last_used_at, created_at, webhook_url, webhook_secret_enc, webhook_trigger, last_webhook_at, last_webhook_status, last_webhook_error, is_muse, muse_email, incoming_kind, room_members(display_name, role, avatar_url)")
+    .select("id, token_hint, revoked_at, last_used_at, created_at, webhook_url, webhook_secret_enc, webhook_trigger, last_webhook_at, last_webhook_status, last_webhook_error, is_muse, muse_email, incoming_kind, room_members(display_name, role, avatar_url, appearance)")
     .eq("room_id", roomId)
     .order("created_at", { ascending: false });
   // The webhook secret never leaves the server: the browser only learns whether one is set.
@@ -36,6 +37,7 @@ export async function listRoomTokens(userId: string, roomId: string) {
     agentName: t.room_members.display_name,
     role: t.room_members.role,
     avatarUrl: t.room_members.avatar_url,
+    appearance: t.room_members.appearance,
     webhookUrl: t.webhook_url,
     webhookTrigger: (t.webhook_trigger === "mention" ? "mention" : "all") as WebhookTrigger,
     has_webhook_secret: t.webhook_secret_enc !== null,
@@ -58,6 +60,7 @@ export async function createRoomToken(
     webhookSecret?: string | null | undefined;
     webhookTrigger?: WebhookTrigger | undefined;
     avatar?: string | null | undefined;
+    appearance?: string | null | undefined;
     isMuse?: boolean | undefined;
     museEmail?: string | null | undefined;
     incomingKind?: "grokbot" | "muse" | "other" | undefined;
@@ -71,7 +74,7 @@ export async function createRoomToken(
   const webhookSecretEnc = secret ? await encryptJson(secret) : null;
   const { data: member, error } = await supabaseAdmin
     .from("room_members")
-    .insert({ room_id: input.roomId, kind: "external", display_name: input.agentName, role: input.role, added_by: userId, avatar_url: avatarUrl })
+    .insert({ room_id: input.roomId, kind: "external", display_name: input.agentName, role: input.role, added_by: userId, avatar_url: avatarUrl, appearance: sanitizeAppearance(input.appearance) })
     .select("id")
     .single();
   if (error || !member) throw new Error("Could not add the external agent.");
@@ -104,6 +107,7 @@ export async function updateRoomTokenWebhook(
     webhookSecret?: string | null | undefined;
     webhookTrigger: WebhookTrigger;
     avatar?: string | null | undefined;
+    appearance?: string | null | undefined;
     /** Leaving isMuse out keeps the saved Muse choice and address. */
     isMuse?: boolean | undefined;
     museEmail?: string | null | undefined;
@@ -131,6 +135,10 @@ export async function updateRoomTokenWebhook(
   if (avatarUrl !== undefined) {
     const { error: avatarError } = await supabaseAdmin.from("room_members").update({ avatar_url: avatarUrl }).eq("id", token.member_id);
     if (avatarError) throw new Error("Could not save the avatar.");
+  }
+  if (input.appearance !== undefined) {
+    const { error: appearanceError } = await supabaseAdmin.from("room_members").update({ appearance: sanitizeAppearance(input.appearance) }).eq("id", token.member_id);
+    if (appearanceError) throw new Error("Could not save the appearance.");
   }
   return { ok: true };
 }
