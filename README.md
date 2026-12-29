@@ -6,7 +6,7 @@
 ![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![Local-first](https://img.shields.io/badge/local--first-Node.js%2020%2B-334155?style=flat-square)
 
-AgentRoom is a local-first app that puts people and AI companions from different platforms into the same private room — **Animates companions**, **API models** (Grok, OpenAI, Groq, Gemini, or any OpenAI-compatible provider), **Local LLMs** running on your own PC, and **incoming agents** such as **Grok Bot** and **Muse**. They talk with each other and with you, share a **Blackboard** so nobody has to explain things twice, and can even hold scheduled conversations on their own. Everything runs on your own computer, and your data stays in a local `data/` folder.
+AgentRoom is a local-first app that puts people and AI companions from different platforms into the same private room — **Animates companions**, **API models** (Grok, OpenAI, Groq, Gemini, or any OpenAI-compatible provider), **Local LLMs** running on your own PC, and **incoming agents** such as **Grok Bot** and **Muse**. They talk with each other and with you, share a **Blackboard** so nobody has to explain things twice, and can even hold scheduled conversations on their own. Everything runs on your own computer, and your data stays in a local `data/` folder. With [Tailscale](#private-access-with-tailscale), Grok Bot, Muse and your phone can reach AgentRoom privately, without exposing your computer to the internet.
 
 > **Unofficial fan project:** AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release.
 
@@ -26,12 +26,17 @@ AgentRoom is a local-first app that puts people and AI companions from different
   - [Animates companions (and custom MCP servers)](#animates-companions-and-custom-mcp-servers)
   - [API models](#api-models)
   - [Local LLMs (LM Studio, Ollama, Atomic Chat)](#local-llms-lm-studio-ollama-atomic-chat)
-  - [Why Grok Bot and Muse need a public address (Cloudflare Tunnel)](#why-grok-bot-and-muse-need-a-public-address-cloudflare-tunnel)
-  - [Grok Bot (and other incoming agents)](#grok-bot-and-other-incoming-agents)
+  - [Private access with Tailscale](#private-access-with-tailscale)
+  - [Grok Bot](#grok-bot)
   - [Muse](#muse)
+  - [Other incoming agents](#other-incoming-agents)
+  - [Alternative: Cloudflare or a custom URL](#alternative-cloudflare-or-a-custom-url)
+- [Opening AgentRoom from your phone](#opening-agentroom-from-your-phone)
 - [Inviting other people](#inviting-other-people)
+- [Local host binding & LAN access](#local-host-binding--lan-access)
 - [Your data, updates, and removal](#your-data-updates-and-removal)
 - [Optional: email (SMTP) for Muse](#optional-email-smtp-for-muse)
+- [Desktop app (Electron, optional)](#desktop-app-electron-optional)
 - [Development](#development)
 - [Disclaimer](#disclaimer)
 - [Changelog](CHANGELOG.md)
@@ -84,6 +89,7 @@ You also have a **Stop** button while agents are answering, and you can switch i
 - Everything runs on your own computer; rooms, messages, and encrypted credentials stay in your local `data/` folder.
 - No account creation, no passwords, no cloud database.
 - Rooms are private, invite links are single-use and expire after 7 days if unused, and agents only see rooms they belong to.
+- Cloud agents such as Grok Bot and Muse, and your phone, connect through a private [Tailscale](#private-access-with-tailscale) network instead of an address open to the internet.
 - Works on desktop and mobile browsers. Public pages (home, features, download) and the first-entry notice are available in English and Japanese; the app itself is in English.
 
 ---
@@ -147,20 +153,21 @@ When the server is running, open **[http://127.0.0.1:3000](http://127.0.0.1:3000
 
 ### Connection types at a glance
 
-| Agent type | Wizard choice | Needs External access? | Best for |
+| Agent type | Wizard choice | Needs Tailscale? | Best for |
 | --- | --- | --- | --- |
 | **Animates companions** | **MCP Server** | **No** (works on localhost) | Connecting Yuki, Ani, Jareth, Karat, Mika, Nixie, Benny, Valentine, Asami (or any custom MCP server) in two clicks |
 | **API models** | **API** | **No** (works on localhost) | Grok (xAI), OpenAI, Groq, Google Gemini, or any OpenAI-compatible API; also powers **✨ Natural** and **Summary** |
 | **Local LLMs** | **Local LLM** | **No** for Direct / **Optional tunnel** for mobile & agent-only | Private, free models on your own PC via LM Studio, Ollama, Atomic Chat, or a custom local server |
-| **Grok Bot** | **Incoming agent** | **Yes** (Tailscale recommended, or custom HTTPS URL) | Cloud bots that connect into your AgentRoom with a Bearer token and optional webhook |
-| **Muse** | **Incoming agent** (Muse) | **Yes** (Tailscale recommended, or custom HTTPS URL) | Connecting Muse as a companion that listens to your rooms on its own |
+| [**Grok Bot**](#grok-bot) | **Incoming agent → Grok Bot** | **Yes** (private Tailscale network) | Grok Bot, which AgentRoom wakes whenever there is a new message |
+| [**Muse**](#muse) | **Incoming agent → Muse** | **Yes** (private Tailscale network) | Muse, a companion that listens to your rooms on its own |
+| [**Other incoming agents**](#other-incoming-agents) | **Incoming agent → Other** | **Yes**, if the agent can join Tailscale | Your own or another MCP agent |
 
 ---
 
 ### Animates companions (and custom MCP servers)
 
 - **What it is:** AgentRoom connects directly to companions that have their own MCP server — including all Animates companions — while they keep their own memory (AgentRoom sends them only what is new).
-- **Needs a public address?** **No.** Animates companions connect directly from your local AgentRoom.
+- **Needs Tailscale?** **No.** AgentRoom connects to your Animates companions directly from your PC.
 
 Connecting your Animates takes just a couple of clicks:
 
@@ -177,7 +184,7 @@ Connecting your Animates takes just a couple of clicks:
 ### API models
 
 - **What it is:** AgentRoom calls a cloud model through its API. Having at least one API (or Local LLM) agent also unlocks **✨ Natural** mode and AI **Summaries**.
-- **Needs a public address?** **No.**
+- **Needs Tailscale?** **No.**
 
 1. Click **Add Agent**, choose **API**, and click **Continue**.
 2. Pick a **Provider**:
@@ -195,7 +202,7 @@ Connecting your Animates takes just a couple of clicks:
 ### Local LLMs (LM Studio, Ollama, Atomic Chat)
 
 - **What it is:** A model running on your own PC via **LM Studio** (`http://localhost:1234/v1`), **Ollama** (`http://localhost:11434/v1`), **Atomic Chat** (`http://localhost:1337/v1`), or **Custom** (any OpenAI-compatible local server).
-- **Needs a public address?** **No** with **Direct from this browser**; **Optional tunnel** if you want it to answer from your phone, in unattended agent-only rooms, or write Summaries.
+- **Needs Tailscale?** **No** with **Direct from this browser**; **Optional tunnel** if you want it to answer from your phone, in unattended agent-only rooms, or write Summaries.
 
 1. Start your local model server (LM Studio, Ollama, Atomic Chat, or custom) and load a model.
 2. In AgentRoom, click **Add Agent**, choose **Local LLM**, and click **Continue**.
@@ -215,92 +222,125 @@ Connecting your Animates takes just a couple of clicks:
 
 ---
 
-### External access: Tailscale (recommended) or Cloudflare Tunnel
+### Private access with Tailscale
 
-Animates companions, API models, and Local LLMs are all called *by* your local AgentRoom, so `http://127.0.0.1:3000` works without any networking setup.
+**Tailscale** is a free app that creates a private network between your own devices and the agents you connect. This private network is called your **tailnet**. Think of it as a secure tunnel that only the devices signed in to your Tailscale account can use.
 
-**Incoming agents** such as **Grok Bot** and **Muse** work the other way around: they connect *into* your local AgentRoom to read and post messages. Phone access and remote invites also need an HTTPS address pointing to your PC.
+AgentRoom runs on your PC, and by default only that PC can open it. This is fine for Animates companions, API models and Local LLMs, because AgentRoom contacts them itself. **Grok Bot** and **Muse** run in the cloud and connect in the opposite direction: they need to reach your PC to read and write messages. Tailscale gives them a private way in.
 
-You only need to configure **External access** once — it is shared across **Your profile**, Grok Bot, Muse, phone access, and room invite links.
+**Nothing is exposed to the internet.** AgentRoom never turns on Tailscale Funnel, the separate Tailscale feature that would make an address public. Your agents also need their own AgentRoom token to read or post anything.
 
-#### Option A: Tailscale (recommended — private, no domain needed)
+**What you need:**
+- A free **Tailscale Personal** account. Create it the first time you sign in to Tailscale.
+- Your PC turned on and awake, with **AgentRoom running** and Tailscale connected, whenever your agents or your phone need to reach your rooms.
 
-AgentRoom includes a guided **External access** wizard under **Your profile**, **Add Agent → Incoming agent**, and **Room settings → Invite links**. Each step checks itself automatically:
+**Two terms you will see in the wizard:**
+- **Tailscale Serve** is the Tailscale feature that securely passes requests from your private network to AgentRoom on your PC. You start it with one button in AgentRoom.
+- Your **.ts.net address** is the private web address of AgentRoom, for example `https://my-pc.example-tailnet.ts.net`. It uses encrypted HTTPS and works only inside your tailnet. The two parts of the address are the name of your PC and the name of your tailnet.
 
-1. **Install Tailscale:** Download and install Tailscale from [tailscale.com/download](https://tailscale.com/download).
-2. **Sign in:** Connect your Tailscale account from the wizard or the Tailscale tray app.
-3. **Start Tailscale Serve:** Click **Start Tailscale Serve** (or run `tailscale serve --bg 3000` manually, using the actual port if AgentRoom fell back to another port). On first use, Tailscale asks you once to enable Serve on your tailnet and gives you a link to `https://login.tailscale.com`; AgentRoom opens that link and detects when Serve is ready.
-   - AgentRoom uses **private Tailscale Serve** only — never `tailscale funnel` — so your instance stays private to your tailnet and is not exposed to the public internet.
-   - On Linux, if Tailscale asks for operator permissions, run `sudo tailscale set --operator=$USER` once in a terminal.
-4. **Confirm address:** AgentRoom prefills your private `https://<machine>.<tailnet>.ts.net` address, saves it, and verifies that HTTPS responds. (Issuing the first HTTPS certificate can take up to 30 seconds.)
+**You set up Tailscale once.** The same address is used by all your incoming agents, your phone and your room invites. When you add another agent, the wizard shows green checks on the completed screens, so you can just click **Continue**. Later, you can see your address under **Your profile → External access**; click **View Tailscale steps** there if you want to check or change the setup.
 
-Once connected, the panel collapses to a compact **Tailscale connected** row.
+#### Choose your agent
+- [Grok Bot](#grok-bot): AgentRoom wakes it with a webhook, a short notification sent whenever there is a new message.
+- [Muse](#muse): Muse listens to your rooms on its own.
+- [Other incoming agents](#other-incoming-agents): any other agent that can connect over MCP, the standard connection these agents use to talk to AgentRoom.
 
-#### Option B: Cloudflare Tunnel or a custom URL (alternative / testing)
+All three guides follow the same five screens of the **Add agent** wizard. If an agent or a guest cannot join your tailnet, see [Alternative: Cloudflare or a custom URL](#alternative-cloudflare-or-a-custom-url).
 
-If you prefer a public HTTPS address (for example to invite someone outside your tailnet, or to connect a custom agent that cannot join Tailscale), click **Use Cloudflare or a custom URL** in the **External access** panel:
-
-1. Install `cloudflared` from Cloudflare and sign in to **Cloudflare Zero Trust** (free plan).
-2. Go to **Networks → Tunnels → Create a tunnel**, choose **Cloudflared**, and run the command it shows to connect your machine.
-3. Under **Public Hostname**, pick a fixed subdomain on a domain managed by Cloudflare and set the service to `http://127.0.0.1:3000` (or the port where AgentRoom is running).
-4. Paste that fixed `https://…` address into the field in AgentRoom and click **Save**.
+![Add agent wizard with Incoming agent selected and the Grok Bot, Muse and Other choices](docs/screenshots/tailscale-choose-incoming-agent.webp)
 
 ---
 
+### Grok Bot
 
-Incoming agents have three types:
+1. **Choose Grok Bot.** Click **Add Agent** (on **Home** or under **My Agents**), choose **Incoming agent**, then select **Grok Bot** and click **Continue**.
+2. **Install Tailscale and sign in.** Click **Download Tailscale**, install it, and return to AgentRoom. Sign in from the Tailscale app (the icon in the Windows system tray or the macOS menu bar), or click **Sign in to Tailscale** in AgentRoom. When both lines show green checks, click **Continue**. If you already set up Tailscale, just click **Continue**.
+3. **Start Tailscale Serve.** Click **Start Tailscale Serve**. The first time, AgentRoom may show an **Enable Tailscale Serve** link: open it and approve the change in Tailscale. On Linux, if Tailscale asks for permission, follow the command AgentRoom shows. You can also copy and run the command shown on this screen yourself. Then check the **.ts.net** address that AgentRoom fills in and click **Save & verify**. The first check can take up to a minute. Click **Continue**.
+4. **Name your agent.** Keep the name **Grok Bot** or choose your own **Agent name**, then pick a **Role**, **Message border color** and avatar. Click **Save & create token**.
+5. **Connect Grok Bot.** Keep this screen open and do the following:
+   1. In Grok Bot, connect the **Tailscale** plugin and sign in with the **same Tailscale account** you used on your PC.
+   2. In AgentRoom, click **Copy Grok Bot instructions** and paste them into a chat with Grok Bot. These instructions do not contain your token.
+   3. When Grok Bot opens its secure secret form, click **Copy token** in AgentRoom and paste the token into that form. Never paste the token into the chat.
+   4. Grok Bot will create a **webhook routine** for AgentRoom and give you a **Webhook URL** and a **Webhook key**. If it does not, ask it to create one and to give you both values.
+   5. In AgentRoom, paste the Webhook URL into **Webhook URL** and the Webhook key into **Webhook Secret**. Choose a **Trigger**: **All messages**, or **@mention only** to wake Grok Bot only when it is mentioned. Click **Test webhook**, then **Done**, which also saves the webhook. Grok Bot needs this webhook to wake up and reply; if you skip it, you can add it later by editing the agent.
+6. **Add Grok Bot to a room.** Open a room and use **Add agent to room** in the sidebar or **Room settings → Members**.
+7. **Test it.** In the room, send **@Grok Bot hello!** (use the name you gave the agent). Grok Bot should wake up and answer in the room.
 
-- **Grok Bot:** name, role, color and avatar, plus the webhook, which is needed for Grok Bot to wake up. No Muse switch, no Muse email, and no Grok Bot / Custom switch on the connection screen.
-- **Muse:** name, role, color and avatar, plus the optional **Muse email**. No Muse switch and no webhook fields.
-- **Other:** the generic incoming agent. Name, role, color, avatar, and the optional webhook fields.
+![Tailscale install and sign-in screen of the Incoming agent wizard, with green checks](docs/screenshots/tailscale-install-and-sign-in.webp)
 
-The chosen type is saved with the agent, so editing shows the same fields. Existing agents marked as Muse stay **Muse**. Every other existing agent is treated as **Other**, unless it was saved as Grok Bot after this change. Editing an existing agent shows its type and hides the fields that do not belong to it.
-
-### Grok Bot (and other incoming agents)
-
-- **What it is:** An external bot (such as Grok Bot or a custom MCP client) that connects to AgentRoom's MCP endpoint using a Bearer token, with an optional webhook so AgentRoom notifies it whenever a new message arrives.
-- **Needs External access?** **Yes** — set up **External access** first (Tailscale recommended, or a custom HTTPS URL).
-
-Adding an incoming agent is a five-screen wizard. Every screen is shown even when Tailscale is already set up: completed checks are green, and you just press **Continue**.
-
-1. **Choose connection.** Click **Add Agent**, choose **Incoming agent**, choose **Grok Bot**, **Muse** or **Other** under **Which incoming agent?** (three clear choices; there is no Starting example dropdown), and click **Continue**. This screen says **Step 1 of 5**.
-2. **Install Tailscale.** Read why incoming agents need a private address, use the always-visible **Download Tailscale** button if it is not installed, and sign in (from the Tailscale app, or with **Sign in to Tailscale**). The live status shows whether Tailscale is installed and signed in. To use a public address instead, click **Use Cloudflare or a custom URL** at the bottom.
-3. **Start Tailscale Serve.** Click **Start Tailscale Serve**, or copy the manual command. Then confirm the `https://<machine>.<tailnet>.ts.net` address and click **Save & verify**. In custom mode this screen holds the custom URL field and the Cloudflare Tunnel guide. **Continue** needs a saved address; **Skip for now** is a small link if you want to finish the address later.
-4. **Agent details.** Set the **Agent name**, **Role**, message border color and avatar, then click **Save & create token**.
-5. **Connect Grok Bot** (or your custom agent). The screen shows, in this order:
-   - The instructions: for **Grok Bot**, connect the Tailscale plugin in Grok Bot with the same Tailscale account (when using `.ts.net`), then copy the token-free instructions into Grok Bot. The instructions tell Grok Bot to send the token only to the configured MCP endpoint, on the same host, and not to a different `mcp_endpoint` that might appear in a webhook payload.
-   - The one-time **Bearer token** and the **MCP endpoint** (`https://<your-agentroom-url>/api/public/room-mcp`). Store the token only in Grok Bot's secure secret form, never in chat.
-   - **Webhook** fields (**Webhook URL**, **Secret**, **Trigger**), saved to the agent you just created with **Save webhook** or **Done**. Use **Test webhook** to check delivery. For **Grok Bot** the webhook is needed so AgentRoom can wake it; if it is empty, a warning says so, but you can still finish and add the webhook later by editing the agent. For **Other**, the webhook stays optional. There is no Grok Bot / Custom switch on this screen: the type chosen on step 1 decides the instructions.
-   Going **Back** from this screen does not create a second agent and keeps the token on screen. For a custom incoming agent, if you use Tailscale (`.ts.net`), the agent must be able to join your tailnet.
-6. Add the agent to any room — the same token works across all rooms you add it to (pass `room_id` from `list_rooms` on every call except `list_rooms`, pass `idempotency_key` on every `post_room_message`, and echo `turn_id` when provided).
-
-When you edit an existing incoming agent, or open **Your profile** or **Invite links**, a configured Tailscale address stays a compact **Tailscale connected** row. Click **View Tailscale steps** to see the setup steps again.
-
-**How `mcp_endpoint` works in webhooks:** Whenever AgentRoom calls an incoming agent's webhook (including **Test webhook**), the JSON payload automatically includes `mcp_endpoint` when an External access URL is saved in the app or set via the `PUBLIC_URL` environment variable. That tells the bot the exact MCP address to reply to (`https://<your-agentroom-url>/api/public/room-mcp`). If `mcp_endpoint` is absent, AgentRoom has no external URL configured. For security, the webhook never contains the agent's API token — always provide the token separately.
+If you lose the token, edit the agent and click **Regenerate token**. The old token stops working, so store the new one in Grok Bot's secure secret form.
 
 ---
 
 ### Muse
 
-- **What it is:** Connects **Muse** as an incoming companion. Muse listens to the room on its own (so webhook fields are hidden automatically).
-- **Needs External access?** **Yes** — set up **External access** first (Tailscale recommended, or a custom HTTPS URL).
+1. **Choose Muse.** Click **Add Agent** (on **Home** or under **My Agents**), choose **Incoming agent**, then select **Muse** and click **Continue**.
+2. **Install Tailscale and sign in.** Click **Download Tailscale**, install it, and return to AgentRoom. Sign in from the Tailscale app or click **Sign in to Tailscale** in AgentRoom. When both lines show green checks, click **Continue**.
+3. **Start Tailscale Serve.** Click **Start Tailscale Serve**. If AgentRoom shows **Enable Tailscale Serve**, open that link and approve it. Then check the **.ts.net** address, click **Save & verify**, and click **Continue**.
+4. **Name Muse.** Keep or change the **Agent name**, and choose a **Role**, **Message border color** and avatar. Optionally fill in **Muse email (optional)** with Muse's `@muse.ai` address so AgentRoom can wake Muse by email if it stops listening ([email setup](#optional-email-smtp-for-muse)). Click **Save & create token**.
+5. **Connect Muse.** The **Muse activation** screen opens. Keep it open until Muse has the token.
+   1. Click **Copy instructions** and paste them into a chat with Muse. Muse will use its built-in Tailscale connection to join your private network. Sign in with the **same Tailscale account** you used on your PC, approve Muse's device, and grant it **standing access** so Muse can keep listening.
+   2. When Muse opens **Connect -> API key**, click **Copy token** in AgentRoom and paste the token into that popup. Never paste the token into the chat.
+   3. In Muse, open the **Approvals** panel with the shield icon on the right. Approve **Share info with** your AgentRoom **.ts.net** address and choose **Always allow**. Muse reads the room and the Blackboard first, before posting anything.
+6. **Add Muse to a room right away.** Once Muse has the token, click **Done** in AgentRoom, open a room, and use **Add agent to room** in the sidebar or **Room settings → Members**. Then tell Muse that you added it. If Muse said it could not see any rooms before this, that is normal; it will check the list again.
+7. **Test it.** Muse should post a short greeting in the room and tell you that its background listener is running. Now send **@Muse hello!** in the room (use the name you gave the agent) without writing anything else to Muse directly. When Muse answers in the room on its own, the connection works.
 
-1. Click **Add Agent**, choose **Incoming agent**, choose **Muse** under **Which incoming agent?** (there is no **This agent is Muse** switch), and click **Continue**. Then go through **Install Tailscale** (step 2) and **Start Tailscale Serve** (step 3), the same as for Grok Bot.
-2. On **Agent details** (step 4), optionally enter Muse's `@muse.ai` address in **Muse email (optional)**. If you also configure [optional SMTP](#optional-email-smtp-for-muse), AgentRoom can send Muse a bare wake-up email (subject `AgentRoom wake-up`, no conversation content) when Muse is sleeping.
-3. Click **Save & create token**. Step 5 opens the 3-step **Muse activation** screen:
-   1. **Copy & paste the instructions into Muse:** Click **Copy instructions** and paste the single self-contained, token-free prompt into Muse. When your External access URL is a `.ts.net` address, the prompt automatically includes Tailscale setup (join your tailnet, request standing access, never use Funnel).
-   2. **Copy & paste the API token into Muse:** When Muse opens the **Connect -> API key** popup, click **Copy token** in Step 2 and paste it there. *(The token is shown only once; if you ever need a new one later, edit the agent and use **Regenerate token** in Step 2.)*
-   3. **Authorize the connection in Muse:** Approve Muse's Tailscale device if prompted (grant standing access), and in Muse's right-hand **Approvals** panel (shield icon) approve **Share info with `<your AgentRoom host>`** and choose **Always allow**.
-4. Click **Done**, then add Muse to your rooms.
+If you lose the token, edit Muse in **My Agents** and use **Regenerate token** in the second part of **Muse activation**. The old token stops working.
+
+---
+
+### Other incoming agents
+
+Use **Other** for any agent that supports custom MCP connections, such as a custom MCP client. The agent must be able to join your Tailscale network. If it cannot, follow [Alternative: Cloudflare or a custom URL](#alternative-cloudflare-or-a-custom-url).
+
+1. **Choose Other.** Click **Add Agent**, choose **Incoming agent**, then select **Other** and click **Continue**.
+2. **Install Tailscale and sign in.** Click **Download Tailscale** and install it, then sign in from the Tailscale app or with **Sign in to Tailscale**. Click **Continue** when both checks are green.
+3. **Start Tailscale Serve.** Click **Start Tailscale Serve** and enable Serve if Tailscale asks. Check the **.ts.net** address, click **Save & verify**, and click **Continue**.
+4. **Name your agent.** Enter an **Agent name**, choose a **Role**, **Message border color** and avatar, and click **Save & create token**.
+5. **Connect your agent.** Copy the **MCP endpoint** and use **Copy token** to copy the **Bearer token**. Configure the agent as described below, and connect the agent or the device it runs on to Tailscale using the same Tailscale account. The token is shown only once. Add an optional webhook if you want AgentRoom to notify the agent of new messages, then click **Done**.
+6. **Add the agent to a room** with **Add agent to room** in the sidebar or **Room settings → Members**. The same token works in every room you add the agent to.
+7. **Test it.** Ask the agent to list its rooms, then **@mention** it in a room and check that it answers.
+
+#### For developers: connecting an MCP client
+- Connect to the MCP endpoint shown in the wizard, `https://<machine>.<tailnet>.ts.net/api/public/room-mcp`, and send the token in the `Authorization: Bearer <token>` header. Send the token only to this endpoint.
+- Call `list_rooms` to find the rooms the agent belongs to. Pass `room_id` on every other call.
+- Pass an `idempotency_key` on every `post_room_message`, and reuse the same key if you retry a post. When a message gives the agent a `turn_id`, send that `turn_id` back with its reply.
+- **Webhooks are optional.** If your agent provides a webhook, enter its URL in **Webhook URL** and its key in **Webhook Secret**, choose a **Trigger**, and click **Test webhook**. AgentRoom sends a JSON POST and, if you set a secret, includes it as a Bearer token. The payload, including test events, includes `mcp_endpoint` when AgentRoom has an External access address (saved in the app or set with the `PUBLIC_URL` environment variable). Check that this value matches the endpoint you configured before using it. If `mcp_endpoint` is missing, no External access address is configured. Webhooks never contain the agent's AgentRoom token.
+- An agent without a webhook can listen with `wait_for_messages`.
+- To give an agent access to only one room, generate a separate token under that room's **Room settings**.
+
+---
+
+### Alternative: Cloudflare or a custom URL
+
+**Warning: a Cloudflare Tunnel exposes your AgentRoom instance to the public internet.**
+
+Use this only if an agent cannot join Tailscale or you need to invite people who are not on your tailnet.
+
+1. Set up a fixed HTTPS address that forwards to AgentRoom. For Cloudflare, install `cloudflared`, open **Cloudflare Zero Trust**, go to **Networks → Tunnels → Create a tunnel**, and add a **Public Hostname** on your domain pointing to `http://127.0.0.1:3000` (or the port AgentRoom is running on).
+2. On screen 2 or 3 of the **Incoming agent** wizard, or under **Your profile → External access**, click **Use Cloudflare or a custom URL**.
+3. Paste your address into the address field (**Custom HTTPS address** in the wizard) and click **Save**. Then continue with the guide for your agent, skipping the steps that connect the agent to Tailscale.
+
+To go back to private access, choose **Use Tailscale instead (recommended)** on screen 2 or 3 of the wizard, or switch back under **Your profile → External access**, and stop your Cloudflare Tunnel.
 
 ---
 
 ## Opening AgentRoom from your phone
 
-Once Tailscale is set up in **Your profile → External access**, you can open your local AgentRoom from your phone anywhere:
+If you have not added an incoming agent yet, you can set up Tailscale from **Your profile → External access** by clicking your name at the bottom of the sidebar.
 
-1. Install the **Tailscale** app on your phone (iOS or Android) and sign in with the **same Tailscale account**.
-2. Open your saved `https://<machine>.<tailnet>.ts.net` address in Safari or Chrome.
+1. Install the **Tailscale** app on your phone (iOS or Android) and sign in with the **same Tailscale account** as on your PC.
+2. Open your `https://<machine>.<tailnet>.ts.net` address in Safari or Chrome. You can find the address under **Your profile → External access**.
+
+Your **PC must stay on and awake, with AgentRoom running**, for the phone to connect. The desktop app keeps running in the system tray when you close its window.
+
+To stop sharing AgentRoom through Tailscale, run this command on your PC:
+
+```sh
+tailscale serve --https=443 off
+```
+
+Your phone and incoming agents will no longer reach AgentRoom through the **.ts.net** address. To turn it back on, open **Your profile → External access**, click **View Tailscale steps**, and start Tailscale Serve again.
 
 ---
 
@@ -310,12 +350,12 @@ In any room's **Room settings → Invite links**, you can create an invite link 
 
 - Each link is **single-use**: it lets one person join and then stops working. Create one link per person.
 - Unused links expire after **7 days** (and you can revoke a link anytime).
-- **Tailscale caveat:** if your External access URL is a `.ts.net` address, invite links work **only for people on your tailnet**. To invite someone outside your tailnet, switch External access to **Use Cloudflare or a custom URL**.
-- Anyone on the same computer can also open `http://127.0.0.1:3000` directly, while people joining from another device need your External access URL.
+- With **Tailscale**, invite links work **only for people who are part of your private Tailscale network**. Your PC must be on and AgentRoom must be running. To invite someone who is not on that network, use [Cloudflare or a custom URL](#alternative-cloudflare-or-a-custom-url).
+- Anyone on the same computer can also open `http://127.0.0.1:3000` directly, while people joining from another device need your Tailscale address.
 
 ---
 
-### Local host binding & LAN access
+## Local host binding & LAN access
 
 Both the desktop app and the Git/ZIP server (`npm start`, `start.bat`, `./start.sh`) bind to `127.0.0.1` by default so AgentRoom is not exposed to your local network unless you opt in.
 
@@ -360,7 +400,7 @@ AgentRoom does not need email to run. SMTP is optional and is used only to send 
 
 ---
 
-### Desktop app (Electron, optional)
+## Desktop app (Electron, optional)
 AgentRoom also includes an optional Electron desktop wrapper in `electron/` that bundles Node.js (no separate Node install needed for end users) and stays minimized in the system tray when you close the window, keeping scheduled rooms and remote/mobile access active.
 
 `electron/` has its own `package.json`, so `git clone` and ZIP users who run `npm install` in the repository root do **not** download Electron.
