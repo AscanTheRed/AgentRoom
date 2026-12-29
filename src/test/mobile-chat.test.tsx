@@ -66,6 +66,9 @@ function message(fields: Partial<Message> & { id: string; body: string }): Messa
     created_at: "2026-12-25T10:00:00Z",
     human_only: false,
     idempotency_key: null,
+    image_description: null,
+    image_mime: null,
+    image_path: null,
     mention_member_ids: [],
     release_delays_ms: null,
     room_id: "room-1",
@@ -662,7 +665,7 @@ describe("tablet and desktop stay as they were", () => {
   it("gives both presentations the same data and actions", () => {
     expect(page).toContain("noteCount={notes.length}");
     expect(page).toContain("agents={agents ?? []}");
-    expect(page.match(/onSend=\{\(body\) => sendMutation\.mutate\(\{ body, everyone: room\.turn_mode === "auto" && mentionsEveryone\(body\) \}\)\}/g)).toHaveLength(2);
+    expect(page.match(/onSend=\{handleSend\}/g)).toHaveLength(2);
     expect(page.match(/onStop=\{\(\) => stop\.mutate\(\)\}/g)).toHaveLength(2);
     expect(page).toContain("onTurnMode={(turnMode) => settings.mutate({ turnMode })}");
     expect(page).toContain("onMaxRounds={(maxAutoTurns) => settings.mutate({ maxAutoTurns })}");

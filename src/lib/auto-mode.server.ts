@@ -2,6 +2,7 @@
 // the room's owner, which agents reply to a person's message, and in what order. Rules and fallback live in ./auto-mode.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { loadSecrets } from "./agent-secrets.server";
+import { formatMessageWithImage } from "./vision";
 import {
   AUTO_CONTEXT_MESSAGES,
   AUTO_MAX_ATTEMPTS,
@@ -121,7 +122,7 @@ async function loadAutoContext(input: AutoDecisionInput): Promise<{ plan: AutoPl
 
   const { data: recent } = await supabaseAdmin
     .from("messages")
-    .select("sender_name, sender_kind, sender_member_id, body")
+    .select("sender_name, sender_kind, sender_member_id, body, image_description")
     .eq("room_id", room.id)
     .neq("sender_kind", "system")
     .eq("human_only", false)
@@ -152,7 +153,17 @@ async function loadAutoContext(input: AutoDecisionInput): Promise<{ plan: AutoPl
   return {
     context: {
       candidates,
-      history: history.map((m) => ({ senderName: m.sender_name, senderKind: m.sender_kind, body: m.body })),
+      history: history.map((m) => ({
+        senderName: m.sender_name,
+        senderKind: m.sender_kind,
+        body: formatMessageWithImage({
+          senderName: m.sender_name,
+          body: m.body,
+          imageDescription: m.image_description,
+          includeInstruction: false,
+          style: "body",
+        }),
+      })),
       mentionedIds,
       orchestrators: asked.agents,
       explicit: asked.explicit,

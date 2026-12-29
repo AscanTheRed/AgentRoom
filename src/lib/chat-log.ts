@@ -5,6 +5,7 @@ export interface RoomChatLogMessage {
   senderKind: string;
   senderRole: string | null;
   body: string;
+  imageDescription?: string | null | undefined;
 }
 
 function titleCase(value: string): string {
@@ -34,11 +35,14 @@ export function formatRoomChatLog(input: { roomName: string; messages: RoomChatL
   ];
   if (input.messages.length === 0) lines.push("", "No messages yet.");
   for (const message of input.messages) {
+    const bodyLines: string[] = [];
+    if (message.body.trim()) bodyLines.push(message.body);
+    if (message.imageDescription?.trim()) bodyLines.push(`[Image: ${message.imageDescription.trim()}]`);
     lines.push(
       "",
       "----------------------------------------",
       `${formatChatLogTimestamp(message.createdAt)} · ${message.senderName} (${senderDescription(message)})`,
-      message.body,
+      bodyLines.join("\n") || message.body,
     );
   }
   return `${lines.join("\n")}\n`;

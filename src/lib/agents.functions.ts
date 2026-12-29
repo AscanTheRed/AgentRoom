@@ -5,6 +5,7 @@ import { agentAccentColorSchema } from "./accent-colors";
 import * as agents from "./agents.server";
 import { isMuseEmail, MUSE_EMAIL_ERROR } from "./muse";
 import { fetchProviderModels as loadProviderModels, testProviderModel as runModelTest } from "./provider-models.server";
+import { detectServerAgentVision } from "./vision.server";
 
 const id = z.string().uuid();
 
@@ -20,6 +21,7 @@ const saveSchema = z.object({
   apiKey: z.string().trim().max(500).optional(),
   systemPrompt: z.string().max(8000).optional(),
   canWriteBlackboard: z.boolean().optional(),
+  supportsVision: z.boolean().nullable().optional(),
   mcpUrl: z.string().trim().max(500).optional(),
   avatar: z.string().trim().max(1000).nullable().optional(),
   accentColor: agentAccentColorSchema.optional(),
@@ -83,6 +85,21 @@ export const fetchProviderModels = createServerFn({ method: "POST" })
   .handler(({ data, context }) => loadProviderModels(context.userId, data));
 
 /** "Test model": one tiny chat completion. With `agentId` and no key, the caller's own stored key is used. The key is never returned. */
+export const detectAgentVision = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        baseUrl: z.string().trim().min(1).max(500),
+        model: z.string().trim().min(1).max(120),
+        runner: z.enum(["lmstudio", "ollama", "atomic", "custom"]).nullable().optional(),
+        apiKey: z.string().trim().max(500).optional(),
+        agentId: id.optional(),
+      })
+      .parse(d),
+  )
+  .handler(({ data, context }) => detectServerAgentVision(context.userId, data));
+
 export const testProviderModel = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>

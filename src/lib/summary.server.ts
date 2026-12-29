@@ -8,6 +8,7 @@ import { DEFAULT_BASE_URL } from "./orchestrator.server";
 import { isRoomOwner } from "./permissions";
 import { requireMember } from "./rooms.server";
 import { buildRoomSummaryPrompt, pickSummaryAgent, type SummaryResult } from "./summary";
+import { formatMessageWithImage } from "./vision";
 
 const ROOM_MESSAGE_LIMIT = 400;
 const AGENT_FIELDS = "id, name, connector, base_url, model";
@@ -61,7 +62,7 @@ export async function summarizeRoom(userId: string, roomId: string): Promise<Sum
     supabaseAdmin.from("room_members").select("agent_id").eq("room_id", roomId).eq("kind", "agent").eq("enabled", true).order("created_at", { ascending: true }),
     supabaseAdmin
       .from("messages")
-      .select("sender_name, sender_kind, body")
+      .select("sender_name, sender_kind, body, image_description")
       .eq("room_id", roomId)
       .neq("sender_kind", "system")
       .eq("human_only", false)
@@ -76,7 +77,17 @@ export async function summarizeRoom(userId: string, roomId: string): Promise<Sum
     agentIds.length === 0 ? { data: [] as ApiAgent[] } : await supabaseAdmin.from("agents").select(AGENT_FIELDS).in("id", agentIds).eq("connector", "openai_compatible");
   const prompt = buildRoomSummaryPrompt({
     roomName: room.name,
-    messages: [...(recent ?? [])].reverse().map((m) => ({ senderName: m.sender_name, senderKind: m.sender_kind, body: m.body })),
+    messages: [...(recent ?? [])].reverse().map((m) => ({
+      senderName: m.sender_name,
+      senderKind: m.sender_kind,
+      body: formatMessageWithImage({
+        senderName: m.sender_name,
+        body: m.body,
+        imageDescription: m.image_description,
+        includeInstruction: false,
+        style: "body",
+      }),
+    })),
     notes: (notes ?? []).map((n) => ({ title: n.title, body: n.body, authorName: n.author_name })),
   });
   // Room content goes only to an API agent already sitting in the room, or to the owner's own.

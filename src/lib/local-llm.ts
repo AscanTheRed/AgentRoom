@@ -4,6 +4,7 @@
 // the server calls a public https tunnel). No I/O apart from the injected fetch and this
 // browser's storage: covered by src/test/local-llm.test.ts.
 import { parseAutoDecision, type AutoCandidate } from "./auto-mode";
+import { buildVisionMessages, cleanVisionDescription, LOCAL_VISION_TIMEOUT_MS } from "./vision";
 import { chatBody, chatHeaders, cleanNote, readChatReply, type AdapterReply, type ChatCompletion } from "./openai-chat";
 import type { AgentPrompt } from "./turns";
 import { assertPublicHttpsUrl } from "./url-safety";
@@ -316,4 +317,56 @@ export async function pickLocalSpeakers(request: LocalAutoRequest, opts: { apiKe
     fetchImpl: opts.fetchImpl,
   });
   return result.ok ? parseAutoDecision(result.text, request.candidates) : null;
+}
+
+/**
+ * Calls a Direct (browser -> localhost) vision model to produce a neutral English image description.
+ * Ignores the agent's persona and uses a generous timeout for local vision models.
+ */
+export async function describeImageLocal(input: {
+  baseUrl: string;
+  model: string;
+  apiKey?: string | undefined;
+  dataUrl: string;
+  userText?: string | undefined;
+  timeoutMs?: number | undefined;
+  fetchImpl?: typeof fetch | undefined;
+}): Promise<{ ok: true; description: string } | { ok: false; message: string }> {
+  let base: string;
+  try {
+    base = normalizeLoopbackUrl(input.baseUrl);
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Local model address is invalid." };
+  }
+  const fetchImpl = input.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchImpl(`${base}/chat/completions`, {
+      method: "POST",
+      headers: chatHeaders(input.apiKey),
+      body: JSON.stringify({
+        model: input.model,
+        messages: buildVisionMessages(input.dataUrl, input.userText),
+        max_tokens: 450,
+        temperature: 0.2,
+      }),
+      signal: AbortSignal.timeout(input.timeoutMs ?? LOCAL_VISION_TIMEOUT_MS),
+    });
+  } catch (e) {
+    if (e instanceof Error && e.name === "TimeoutError") {
+      return { ok: false, message: "The local vision model took too long to describe the image." };
+    }
+    return { ok: false, message: "The local vision model could not be reached from this browser." };
+  }
+  if (response.status === 401 || response.status === 403) {
+    return { ok: false, message: "The local model rejected the API key." };
+  }
+  const payload = (await response.json().catch(() => null)) as ChatCompletion | null;
+  if (!response.ok) {
+    return { ok: false, message: payload?.error?.message ?? `The local vision model answered ${response.status}.` };
+  }
+  const raw = payload?.choices?.[0]?.message?.content ?? "";
+  const description = cleanVisionDescription(raw);
+  if (!description) return { ok: false, message: "The local vision model returned an empty description." };
+  return { ok: true, description };
 }

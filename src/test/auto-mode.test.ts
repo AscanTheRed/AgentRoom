@@ -184,11 +184,11 @@ describe("@everyone", () => {
     expect(composer).not.toContain("Ask everyone");
     expect(composer).not.toMatch(/askEveryone/i);
     expect(composer).not.toContain("aria-pressed");
-    expect(composer).toContain("onSend: (body: string) => void;");
-    expect(composer).toContain("onSend(body);");
+    expect(composer).toContain("onSend: (body: string, image?: ProcessedImage)");
+    expect(composer).toContain("onSend(body)");
     const page = readFileSync("src/routes/_authenticated/app.$roomId.tsx", "utf8");
     expect(page).not.toMatch(/askEveryone/i);
-    expect(page).toContain('onSend={(body) => sendMutation.mutate({ body, everyone: room.turn_mode === "auto" && mentionsEveryone(body) })}');
+    expect(page).toContain("onSend={handleSend}");
     // Asked at once, in place of a pending burst.
     expect(page).toContain("if (everyone) burst.current.debouncer.fireNow(messageId);");
     expect(readFileSync("src/routes/_authenticated/app.help.tsx", "utf8")).not.toContain("Ask everyone");

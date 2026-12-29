@@ -1,0 +1,144 @@
+import { useCallback, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import type { Tables } from "@/integrations/supabase/types";
+import { detectAgentVision } from "@/lib/agents.functions";
+import { assertLoopbackUrl, describeImageLocal, LOCAL_BROWSER, readLocalKey } from "@/lib/local-llm";
+import { describeRoomImage } from "@/lib/rooms.functions";
+import { pickVisionDescribers, type VisionAgentCandidate } from "@/lib/vision";
+import { detectRunnerVision } from "@/lib/vision-detect";
+
+type Agent = Tables<"agents">;
+type Member = Tables<"room_members">;
+
+const DETECT_STALE_MS = 5 * 60_000;
+
+export function useVision({
+  roomId,
+  ownerId,
+  agents,
+  members,
+}: {
+  roomId: string;
+  ownerId: string;
+  agents: Agent[];
+  members: Member[];
+}) {
+  const detectServer = useServerFn(detectAgentVision);
+  const describeServer = useServerFn(describeRoomImage);
+
+  // Agents whose supports_vision is unset (null) and whose runner can be queried for vision support.
+  const probeCandidates = useMemo(
+    () =>
+      agents.filter(
+        (a) =>
+          a.supports_vision === null &&
+          Boolean(a.model?.trim()) &&
+          (a.connector === LOCAL_BROWSER || (a.connector === "openai_compatible" && Boolean(a.local_runner))),
+      ),
+    [agents],
+  );
+
+  const probeKey = useMemo(
+    () =>
+      probeCandidates
+        .map((a) => `${a.id}:${a.connector}:${a.local_runner ?? ""}:${a.base_url ?? ""}:${a.model ?? ""}`)
+        .join("|"),
+    [probeCandidates],
+  );
+
+  const { data: detectedMap = {} } = useQuery<Record<string, boolean>>({
+    queryKey: ["vision-detect", probeKey],
+    enabled: probeCandidates.length > 0,
+    staleTime: DETECT_STALE_MS,
+    retry: false,
+    queryFn: async () => {
+      const entries = await Promise.all(
+        probeCandidates.map(async (agent): Promise<[string, boolean]> => {
+          try {
+            if (agent.connector === LOCAL_BROWSER) {
+              if (!agent.base_url?.trim() || !agent.model?.trim()) return [agent.id, false];
+              const res = await detectRunnerVision({
+                baseUrl: agent.base_url,
+                model: agent.model,
+                runner: agent.local_runner,
+                apiKey: readLocalKey(agent.id),
+                urlRule: assertLoopbackUrl,
+              });
+              return [agent.id, res === true];
+            }
+            const { vision } = await detectServer({ data: { agentId: agent.id } });
+            return [agent.id, vision === true];
+          } catch {
+            return [agent.id, false];
+          }
+        }),
+      );
+      return Object.fromEntries(entries);
+    },
+  });
+
+  const seatedAgentIds = useMemo(
+    () => new Set(members.filter((m) => m.kind !== "user" && m.enabled && m.agent_id).map((m) => m.agent_id as string)),
+    [members],
+  );
+
+  const describers = useMemo(() => {
+    const autoDetectedVisionIds = new Set(
+      Object.entries(detectedMap)
+        .filter(([, ok]) => ok)
+        .map(([id]) => id),
+    );
+    const candidates: VisionAgentCandidate[] = agents.map((a) => ({
+      id: a.id,
+      owner_id: a.owner_id,
+      name: a.name,
+      connector: a.connector,
+      local_runner: a.local_runner,
+      base_url: a.base_url,
+      model: a.model,
+      supports_vision: a.supports_vision,
+    }));
+    return pickVisionDescribers({ agents: candidates, ownerId, seatedAgentIds, autoDetectedVisionIds });
+  }, [agents, detectedMap, ownerId, seatedAgentIds]);
+
+  const describeImage = useCallback(
+    async (imageDataUrl: string, userText: string): Promise<string> => {
+      if (describers.length === 0) {
+        throw new Error("No vision-capable model is enabled. Turn on Vision on a local or API agent first.");
+      }
+      let lastError: Error | null = null;
+      for (const agent of describers) {
+        try {
+          if (agent.connector === LOCAL_BROWSER) {
+            if (!agent.base_url?.trim() || !agent.model?.trim()) continue;
+            const res = await describeImageLocal({
+              baseUrl: agent.base_url,
+              model: agent.model,
+              apiKey: readLocalKey(agent.id),
+              dataUrl: imageDataUrl,
+              userText,
+            });
+            if (res.ok && res.description) return res.description;
+            if (!res.ok) lastError = new Error(res.message);
+          } else {
+            const { description } = await describeServer({
+              data: { roomId, agentId: agent.id, imageDataUrl, userText },
+            });
+            if (description) return description;
+          }
+        } catch (err) {
+          lastError = err instanceof Error ? err : new Error("Could not describe the image.");
+        }
+      }
+      throw lastError ?? new Error("Could not describe the image. Check that your vision model is running and try again.");
+    },
+    [describers, describeServer, roomId],
+  );
+
+  return {
+    hasVision: describers.length > 0,
+    describers,
+    describeImage,
+  };
+}

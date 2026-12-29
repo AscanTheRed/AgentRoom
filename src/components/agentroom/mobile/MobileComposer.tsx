@@ -1,7 +1,9 @@
 // The message box on phones (below 768px): a glass bar with an @ button, a growing text field,
 // a round Send button, and who is replying (with Stop) right above it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AtSign, SendHorizontal, Square, Users } from "lucide-react";
+import { AtSign, ImagePlus, Loader2, SendHorizontal, Square, Users, X } from "lucide-react";
+import { toast } from "sonner";
+import { preprocessChatImage, type ProcessedImage } from "@/lib/image-client";
 import type { Tables } from "@/integrations/supabase/types";
 import { EVERYONE_MENTION } from "@/lib/turns";
 import { cn } from "@/lib/utils";
@@ -21,6 +23,8 @@ export function MobileComposer({
   canStop,
   typing,
   everyoneAvailable = false,
+  canAttachImage = false,
+  busyLabel = null,
   onSend,
   onStop,
 }: {
@@ -32,10 +36,14 @@ export function MobileComposer({
   /** Names of the agents replying right now. */
   typing: string[];
   everyoneAvailable?: boolean;
-  onSend: (body: string) => void;
+  canAttachImage?: boolean;
+  busyLabel?: string | null;
+  onSend: (body: string, image?: ProcessedImage) => Promise<boolean> | boolean | void;
   onStop: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [pendingImage, setPendingImage] = useState<ProcessedImage | null>(null);
   const [value, setValue] = useState("");
   const [caret, setCaret] = useState(0);
   // Opened with the @ button; typing "@" opens the same list, filtered.
@@ -80,13 +88,33 @@ export function MobileComposer({
     });
   }
 
-  function submit() {
-    const body = value.trim();
-    if (!body || disabled) return;
-    onSend(body);
+  async function attachFile(file: File) {
+    try {
+      const prepared = await preprocessChatImage(file);
+      setPendingImage(prepared);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not attach image.");
+    }
+  }
+
+  function clearDraft() {
     setValue("");
     setCaret(0);
+    setPendingImage(null);
     setPickerOpen(false);
+  }
+
+  function submit() {
+    const body = value.trim();
+    if ((!body && !pendingImage) || disabled) return;
+    const result = pendingImage ? onSend(body, pendingImage) : onSend(body);
+    if (result instanceof Promise) {
+      void result.then((ok) => {
+        if (ok !== false) clearDraft();
+      });
+    } else if (result !== false) {
+      clearDraft();
+    }
   }
 
   const stoppable = running && canStop;
@@ -149,6 +177,30 @@ export function MobileComposer({
           )}
         </div>
       )}
+      {pendingImage && (
+        <div className="mb-2 flex items-center gap-2 rounded-2xl border border-border/60 bg-card/90 px-2.5 py-1.5">
+          <img src={pendingImage.dataUrl} alt="Image preview" className="size-12 rounded-lg object-cover" />
+          <div className="min-w-0 flex-1 text-xs">
+            <p className="truncate font-medium text-foreground">{pendingImage.name}</p>
+            {busyLabel ? (
+              <p role="status" className="inline-flex items-center gap-1 text-muted-foreground">
+                <Loader2 className="size-3 animate-spin" /> {busyLabel}
+              </p>
+            ) : (
+              <p className="text-muted-foreground">{pendingImage.width} × {pendingImage.height}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="Remove image"
+            disabled={disabled}
+            onClick={() => setPendingImage(null)}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground active:bg-accent disabled:opacity-40"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
       <div className="flex items-end gap-1.5">
         <button
           type="button"
@@ -168,6 +220,30 @@ export function MobileComposer({
         >
           <AtSign className="size-5" />
         </button>
+        {canAttachImage && (
+          <>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void attachFile(file);
+              }}
+            />
+            <button
+              type="button"
+              aria-label="Attach image"
+              disabled={disabled}
+              onClick={() => fileRef.current?.click()}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground active:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+            >
+              <ImagePlus className="size-5" />
+            </button>
+          </>
+        )}
         <textarea
           ref={ref}
           value={value}
@@ -184,6 +260,15 @@ export function MobileComposer({
             setDismissed(false);
           }}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+          onPaste={(e) => {
+            if (!canAttachImage || disabled) return;
+            const item = Array.from(e.clipboardData.items).find((i) => i.kind === "file" && i.type.startsWith("image/"));
+            const file = item?.getAsFile();
+            if (file) {
+              e.preventDefault();
+              void attachFile(file);
+            }
+          }}
           onKeyDown={(e) => {
             if (e.key === "Escape" && showPicker) {
               setPickerOpen(false);
@@ -201,7 +286,7 @@ export function MobileComposer({
         <button
           type="button"
           onClick={submit}
-          disabled={disabled || !value.trim()}
+          disabled={disabled || (!value.trim() && !pendingImage)}
           aria-label="Send message"
           className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
         >

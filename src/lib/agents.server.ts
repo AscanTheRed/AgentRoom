@@ -27,6 +27,8 @@ export interface SaveAgentInput {
   apiKey?: string | undefined;
   systemPrompt?: string | undefined;
   canWriteBlackboard?: boolean | undefined;
+  /** LLM agents only: true = enabled, false = explicitly disabled, null = auto-detect, undefined = keep saved. */
+  supportsVision?: boolean | null | undefined;
   mcpUrl?: string | undefined;
   /** A value sets the avatar, null removes it, undefined keeps the saved one. */
   avatar?: string | null | undefined;
@@ -144,6 +146,7 @@ export async function saveAgent(userId: string, input: SaveAgentInput): Promise<
       model,
       system_prompt: input.systemPrompt?.trim() || null,
       can_write_blackboard: input.canWriteBlackboard ?? true,
+      ...(input.supportsVision === undefined ? {} : { supports_vision: input.supportsVision }),
       status: "connected",
       status_detail: null,
       ...avatarField,
@@ -180,6 +183,7 @@ export async function saveAgent(userId: string, input: SaveAgentInput): Promise<
       model,
       system_prompt: input.systemPrompt?.trim() || null,
       can_write_blackboard: input.canWriteBlackboard ?? true,
+      ...(input.supportsVision === undefined ? {} : { supports_vision: input.supportsVision }),
       ...(switchingRoad ? { connector: "openai_compatible", status: "connected", status_detail: null } : {}),
       ...(localRunner ? { local_runner: localRunner } : {}),
       ...avatarField,

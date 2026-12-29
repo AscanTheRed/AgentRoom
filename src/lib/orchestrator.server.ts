@@ -190,7 +190,7 @@ async function buildRemotePrompt(
     .maybeSingle();
   let recentQuery = supabaseAdmin
     .from("messages")
-    .select("sender_name, body")
+    .select("sender_name, body, image_description")
     .eq("room_id", roomId)
     .neq("sender_kind", "system")
     .eq("human_only", false)
@@ -255,7 +255,7 @@ async function callAgent(agent: AgentRow, memberId: string, roomId: string, room
   }
   const [{ data: notes }, { data: recent }, push] = await Promise.all([
     supabaseAdmin.from("blackboard_notes").select("title, body, author_name").eq("room_id", roomId).order("updated_at", { ascending: false }).limit(30),
-    supabaseAdmin.from("messages").select("sender_name, body").eq("room_id", roomId).neq("sender_kind", "system").eq("human_only", false).order("created_at", { ascending: false }).limit(CONTEXT_MESSAGE_LIMIT),
+    supabaseAdmin.from("messages").select("sender_name, body, image_description").eq("room_id", roomId).neq("sender_kind", "system").eq("human_only", false).order("created_at", { ascending: false }).limit(CONTEXT_MESSAGE_LIMIT),
     pendingPush(roomId, memberId),
   ]);
   const instructions = [...(push ? [pushedNotice(push.by)] : []), ...(ctx.round ? roundInstructions(ctx.round) : [])];

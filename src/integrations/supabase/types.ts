@@ -196,6 +196,7 @@ export type Database = {
           role: string
           status: string
           status_detail: string | null
+          supports_vision: boolean | null
           system_prompt: string | null
           updated_at: string
         }
@@ -216,6 +217,7 @@ export type Database = {
           role?: string
           status?: string
           status_detail?: string | null
+          supports_vision?: boolean | null
           system_prompt?: string | null
           updated_at?: string
         }
@@ -235,6 +237,7 @@ export type Database = {
           role?: string
           status?: string
           status_detail?: string | null
+          supports_vision?: boolean | null
           system_prompt?: string | null
           updated_at?: string
         }
@@ -499,6 +502,9 @@ export type Database = {
           human_only: boolean
           id: string
           idempotency_key: string | null
+          image_description: string | null
+          image_mime: string | null
+          image_path: string | null
           mention_member_ids: string[]
           release_delays_ms: Json | null
           room_id: string
@@ -518,6 +524,9 @@ export type Database = {
           human_only?: boolean
           id?: string
           idempotency_key?: string | null
+          image_description?: string | null
+          image_mime?: string | null
+          image_path?: string | null
           mention_member_ids?: string[]
           release_delays_ms?: Json | null
           room_id: string

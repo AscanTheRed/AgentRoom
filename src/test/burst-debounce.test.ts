@@ -99,7 +99,7 @@ describe("the room page", () => {
   const page = readFileSync("src/routes/_authenticated/app.$roomId.tsx", "utf8");
 
   it("saves every message at once and asks the agents through the debouncer only", () => {
-    expect(page).toContain("send({ data: { roomId, body } })");
+    expect(page).toContain("send({ data: { roomId, body, ...(image ? { image } : {}) } })");
     expect(page.match(/orchestrate\(\{ data: \{ roomId, messageId/g)).toHaveLength(1);
     expect(page).toContain("burst.current.debouncer.push(messageId)");
     expect(page).toContain("if (!hasAgents) return;");

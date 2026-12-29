@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Tables } from "@/integrations/supabase/types";
-import { fetchProviderModels, getExternalAgentAccess, saveAgent, testProviderModel } from "@/lib/agents.functions";
+import { detectAgentVision, fetchProviderModels, getExternalAgentAccess, saveAgent, testProviderModel } from "@/lib/agents.functions";
+import { detectRunnerVision } from "@/lib/vision-detect";
 import {
   AGENT_TYPES,
   CUSTOM_MCP_SERVER,
@@ -141,6 +142,9 @@ export function AgentDialog({
   const [road, setRoad] = useState<LocalRoad>("direct");
   const [otherRoadUrl, setOtherRoadUrl] = useState("");
   const [boardOn, setBoardOn] = useState(true);
+  const [supportsVision, setSupportsVision] = useState<boolean | null>(null);
+  const [detectedVision, setDetectedVision] = useState<boolean | null>(null);
+  const detectServerVision = useServerFn(detectAgentVision);
   const [systemPrompt, setSystemPrompt] = useState("");
   const [mcpUrl, setMcpUrl] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -187,6 +191,8 @@ export function AgentDialog({
     setRoad("direct");
     setOtherRoadUrl("");
     setBoardOn(true);
+    setSupportsVision(null);
+    setDetectedVision(null);
     setBaseUrl(p.tab === "openai" ? first.baseUrl : p.tab === "local" ? firstRunner.baseUrl : "");
     setModel("");
     if (p.tab === "openai" && !p.name) setName(first.agentName);
@@ -295,6 +301,8 @@ export function AgentDialog({
       setBaseUrl(agent.base_url ?? "");
       setModel(agent.model ?? "");
       setSystemPrompt(agent.system_prompt ?? "");
+      setSupportsVision(agent.supports_vision ?? null);
+      setDetectedVision(null);
       setMcpUrl(agent.mcp_url ?? "");
       setAvatar(agent.avatar_url);
       setAccent(agentAccentColor(agent.accent_color));
@@ -386,6 +394,7 @@ export function AgentDialog({
                   model,
                   systemPrompt,
                   canWriteBlackboard: boardOn,
+                  supportsVision: supportsVision ?? detectedVision,
                   avatar,
                   accentColor: accent,
                   // The direct road's key stays in this browser; only a tunnel key is stored on the server.
@@ -399,6 +408,7 @@ export function AgentDialog({
               baseUrl,
               model,
               systemPrompt,
+              supportsVision: supportsVision ?? detectedVision,
               avatar,
               accentColor: accent,
               ...(apiKey.trim() ? { apiKey } : {}),
@@ -429,6 +439,48 @@ export function AgentDialog({
     },
     onError: (e) => toast.error(e.message),
   });
+  // Auto-detect vision support for local runners (LM Studio / Ollama) when the user hasn't explicitly chosen.
+  useEffect(() => {
+    if (!open || step !== "config" || !isLocal || supportsVision !== null) return;
+    const trimmedModel = model.trim();
+    const trimmedBase = baseUrl.trim();
+    if (!trimmedModel || !trimmedBase) {
+      setDetectedVision(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      const probe = directRoad
+        ? detectRunnerVision({
+            baseUrl: trimmedBase,
+            model: trimmedModel,
+            runner,
+            apiKey: apiKey.trim() || undefined,
+            urlRule: assertLoopbackUrl,
+          })
+        : detectServerVision({
+            data: {
+              ...(agent?.id ? { agentId: agent.id } : {}),
+              baseUrl: trimmedBase,
+              model: trimmedModel,
+              localRunner: runner,
+              ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+            },
+          }).then((r) => r.vision);
+      probe
+        .then((res: boolean | null) => {
+          if (!cancelled) setDetectedVision(res);
+        })
+        .catch(() => {
+          if (!cancelled) setDetectedVision(null);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [open, step, isLocal, supportsVision, model, baseUrl, runner, directRoad, apiKey, agent?.id, detectServerVision]);
+
   const chosenProvider = providerPreset(provider);
   const check = useMutation({
     // A typed key is checked as typed; when editing without one, the server uses the saved key.
@@ -885,6 +937,18 @@ export function AgentDialog({
                 uses its own built-in routing prompt.
               </p>
             </div>
+            <label className="flex cursor-pointer items-start gap-2 text-sm">
+              <Checkbox className="mt-0.5" checked={supportsVision ?? (detectedVision === true)} onCheckedChange={(v) => setSupportsVision(v === true)} />
+              <span>
+                <span className="inline-flex items-center gap-1.5">
+                  Vision
+                  {supportsVision === null && detectedVision === true && (
+                    <span className="rounded-full bg-primary/15 px-1.5 py-px text-[10px] font-medium text-primary">Auto-detected</span>
+                  )}
+                </span>
+                <span className="block text-xs text-muted-foreground">Can describe images you share in chat so every agent in the room can react to them.</span>
+              </span>
+            </label>
             {isLocal ? (
               <>
                 <label className="flex cursor-pointer items-start gap-2 text-sm">

@@ -898,7 +898,7 @@ describe("recent_messages in room.message webhooks", () => {
   type RecentEntry = { id: string; seq: number; sender_kind: string; sender_name: string; body: string; created_at: string };
   type Payload = { event: string; room_id: string; room_name: string; mentioned: boolean; turn_id?: string; message: Record<string, unknown>; recent_messages: RecentEntry[] };
   const payloads = () => hooks().map(([, init]) => JSON.parse(String((init as RequestInit).body)) as Payload);
-  const historySelect = "id, seq, sender_kind, sender_name, body, created_at";
+  const historySelect = "id, seq, sender_kind, sender_name, body, image_description, created_at";
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });

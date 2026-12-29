@@ -6,6 +6,7 @@ import { runInBackground } from "./background.server";
 import { decryptJson } from "./crypto.server";
 import { wakeSleepingMuse } from "./muse.server";
 import { triggersAgents } from "./notices";
+import { formatMessageWithImage } from "./vision";
 import { holdUntilRelease, releaseScheduleFor, repliesStopped } from "./parallel-schedule.server";
 import {
   countNonHumanStreak,
@@ -147,7 +148,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
   const [{ data: message }, { data: room }] = await Promise.all([
     supabaseAdmin
       .from("messages")
-      .select("id, room_id, seq, sender_kind, human_only, sender_member_id, sender_name, sender_role, body, created_at, run_id, release_delays_ms")
+      .select("id, room_id, seq, sender_kind, human_only, sender_member_id, sender_name, sender_role, body, image_description, created_at, run_id, release_delays_ms")
       .eq("id", messageId)
       .maybeSingle(),
     supabaseAdmin.from("rooms").select("id, name, kind, turn_mode, max_auto_turns, room_type, blackboard_pushed_at, blackboard_pushed_by_name").eq("id", roomId).maybeSingle(),
@@ -234,7 +235,7 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
     try {
       let query = supabaseAdmin
         .from("messages")
-        .select("id, seq, sender_kind, sender_name, body, created_at")
+        .select("id, seq, sender_kind, sender_name, body, image_description, created_at")
         .eq("room_id", roomId)
         .eq("human_only", false);
       // Sequential turn announcements carry the message that started the run; the history must
@@ -244,14 +245,24 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
         .order("seq", { ascending: false })
         .limit(RECENT_MESSAGES_LIMIT);
       if (!error) {
-        recentMessages = (recent ?? []).reverse().map((m) => ({
-          id: m.id,
-          seq: m.seq,
-          sender_kind: m.sender_kind,
-          sender_name: m.sender_name,
-          body: m.body.length > RECENT_BODY_LIMIT ? `${m.body.slice(0, RECENT_BODY_LIMIT)}…` : m.body,
-          created_at: m.created_at,
-        }));
+        recentMessages = (recent ?? []).reverse().map((m) => {
+          const fullBody = formatMessageWithImage({
+            senderName: m.sender_name,
+            body: m.body,
+            imageDescription: m.image_description,
+            includeInstruction: false,
+            style: "body",
+          });
+          return {
+            id: m.id,
+            seq: m.seq,
+            sender_kind: m.sender_kind,
+            sender_name: m.sender_name,
+            body: fullBody.length > RECENT_BODY_LIMIT ? `${fullBody.slice(0, RECENT_BODY_LIMIT)}…` : fullBody,
+            ...(m.image_description ? { image_description: m.image_description } : {}),
+            created_at: m.created_at,
+          };
+        });
       }
     } catch {
       // Best effort: send with an empty recent_messages array.
@@ -285,7 +296,14 @@ async function dispatch(roomId: string, messageId: string, only: Set<string> | n
           sender_kind: message.sender_kind,
           sender_name: message.sender_name,
           sender_role: message.sender_role,
-          body: message.body,
+          body: formatMessageWithImage({
+            senderName: message.sender_name,
+            body: message.body,
+            imageDescription: message.image_description,
+            includeInstruction: Boolean(message.image_description?.trim()),
+            style: "body",
+          }),
+          ...(message.image_description ? { image_description: message.image_description } : {}),
           created_at: message.created_at,
         },
         mentioned,

@@ -10,6 +10,8 @@ import { switchToAgentOnly, switchToHuman } from "./room-type.server";
 import { humanOnlyNotice, MENTION_AN_AGENT_NOTICE, needsMentionNotice, turnModeNotice } from "./notices";
 import { byRoomOrder, clampAutoTurns, drawParallelSchedule, everyoneMentionIds, extractMentions, mentionedOnlyRoom, newRoomMaxRounds, newRoomTurnMode, planAgentOrder, type TurnMode } from "./turns";
 import { dispatchRoomWebhooks } from "./webhooks.server";
+import { cleanVisionDescription } from "./vision";
+import { deleteRoomChatImages, saveChatImage } from "./vision.server";
 
 export async function requireMember(roomId: string, userId: string) {
   const { data } = await supabaseAdmin
@@ -137,6 +139,7 @@ export async function deleteRoom(userId: string, roomId: string, confirmed: bool
     .select("id")
     .maybeSingle();
   if (error || !data) throw new Error("Could not delete the room. Please try again.");
+  deleteRoomChatImages(roomId);
   return { ok: true };
 }
 
@@ -297,7 +300,12 @@ export async function removeMember(userId: string, memberId: string, schedule?: 
   return { left: isSelf && !steppingOut, becameAgentOnly };
 }
 
-export async function sendMessage(userId: string, roomId: string, body: string) {
+export async function sendMessage(
+  userId: string,
+  roomId: string,
+  body: string,
+  image?: { dataUrl: string; description: string } | undefined,
+) {
   const me = await requireMember(roomId, userId);
   const { data: room } = await supabaseAdmin.from("rooms").select("room_type, turn_mode, kind").eq("id", roomId).maybeSingle();
   if (room?.room_type === "agent_only") throw new Error("This is an agent-only room: its agents talk among themselves. Use the Blackboard to steer them, or press Enter room to join the conversation.");
@@ -308,8 +316,18 @@ export async function sendMessage(userId: string, roomId: string, body: string) 
   // other mode it is plain text here (a Natural room reads it from the text when it decides).
   // Sequential and Parallel group rooms read the saved @mentions when the replies are planned:
   // a person's @mention of enabled agents makes only those agents answer that message.
-  const everyoneIds = mentionedOnlyRoom(room) ? everyoneMentionIds(body, others, me.id) : [];
-  const mentionedIds = [...new Set([...extractMentions(body, others), ...everyoneIds])];
+  const trimmedBody = body.trim();
+  if (!trimmedBody && !image) throw new Error("Write a message or attach an image.");
+  let imageFields: { image_path?: string; image_mime?: string; image_description?: string } = {};
+  if (image) {
+    const description = cleanVisionDescription(image.description);
+    if (!description) throw new Error("Could not describe the image. Please try again.");
+    const saved = saveChatImage(roomId, image.dataUrl);
+    imageFields = { image_path: saved.imagePath, image_mime: saved.imageMime, image_description: description };
+  }
+  // Mentions and @everyone are computed ONLY from the human's own text, never from image_description.
+  const everyoneIds = mentionedOnlyRoom(room) ? everyoneMentionIds(trimmedBody, others, me.id) : [];
+  const mentionedIds = [...new Set([...extractMentions(trimmedBody, others), ...everyoneIds])];
   const { data, error } = await supabaseAdmin
     .from("messages")
     .insert({
@@ -317,7 +335,8 @@ export async function sendMessage(userId: string, roomId: string, body: string) 
       sender_kind: "user",
       sender_member_id: me.id,
       sender_name: me.display_name,
-      body,
+      body: trimmedBody,
+      ...imageFields,
       mention_member_ids: mentionedIds,
       // Parallel rooms: the random release schedule is drawn here, once, and saved with the
       // message, so webhooks, listening agents and the run all follow the same one.

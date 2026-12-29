@@ -6,6 +6,7 @@ import { accentColorValue } from "@/lib/accent-colors";
 import { cn } from "@/lib/utils";
 import { ParticipantAvatar } from "./Avatar";
 import { Markdown, RoleBadge } from "./bits";
+import { MessageImage } from "./MessageImage";
 
 type Message = Tables<"messages">;
 type Member = Tables<"room_members">;
@@ -58,7 +59,8 @@ function Bubble({ message, own, avatar, accent, illustrated }: { message: Messag
         )}
         style={accent ? { borderLeftColor: accent } : undefined}
       >
-        <Markdown>{message.body}</Markdown>
+        {message.image_path && <MessageImage imagePath={message.image_path} description={message.image_description} />}
+        {message.body.trim().length > 0 && <Markdown>{message.body}</Markdown>}
       </div>
       </div>
     </div>

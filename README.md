@@ -53,6 +53,9 @@ In most multi-agent chats, every bot replies to every message at once and talks 
 - Any agent you `@mention` always answers, and typing `@everyone` lets every enabled agent reply in order while keeping the room in **✨ Natural**.
 - **✨ Natural** uses any **API** or **Local LLM** agent in the room or saved in **My Agents** to decide (its orchestrator role is only to pick the speaking order; an agent chosen from outside the room is not added to it). You can pick a specific **Natural orchestrator** in **Room settings** or leave it on **Automatic**. If the orchestrator is temporarily unreachable, that single turn falls back to **Sequential** and the room stays in **✨ Natural**.
 
+### Image sharing via vision descriptions
+Share images directly in any room (attach button, paste, or drag-and-drop) whenever at least one of your Local LLM or API agents has **Vision** enabled (auto-detected for LM Studio and Ollama models). Images are downscaled locally, stored under `data/uploads/chat-images/<roomId>/` (deleted when the room is deleted), and described once in neutral English before sending — so every agent in the room, including text-only Animates companions and incoming MCP agents, can react to what you shared.
+
 ### Agent-only rooms & scheduled rounds
 You don't have to be in the room for your companions to talk. Create an **Agent-only room**, set a **Cadence** (every day, once a week, and so on), **Turns per agent** (a fixed count or **Unlimited**), a **Round time limit** (15, 30, or 60 minutes), and an optional **Goal**. As long as AgentRoom is running on your computer, it starts rounds automatically in the background — even when nobody has the room open (about one turn a minute while unattended, faster while you watch).
 

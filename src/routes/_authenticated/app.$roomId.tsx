@@ -38,6 +38,9 @@ import { useRoomRealtime } from "@/hooks/use-realtime";
 import { useLocalOrchestrator, useLocalTurns } from "@/hooks/use-local-llm";
 import { useRoundDriver } from "@/hooks/use-round-driver";
 import { useRunDriver } from "@/hooks/use-run-driver";
+import { useVision } from "@/hooks/use-vision";
+import type { ProcessedImage } from "@/lib/image-client";
+import { formatMessageWithImage } from "@/lib/vision";
 import { createBurstDebouncer, type BurstDebouncer } from "@/lib/burst-debounce";
 import { supabase } from "@/integrations/supabase/client";
 import { AUTO_NEEDS_API_AGENT } from "@/lib/auto-mode";
@@ -117,6 +120,8 @@ function RoomPage() {
   useLocalTurns(roomId, members, Boolean(run && !run.cancel_requested) || (agentOnly && round?.status === "running"));
   // ✨ Natural with a Local LLM orchestrator: this browser asks it who replies, before the run is planned.
   const pickSpeakers = useLocalOrchestrator(roomId, room.turn_mode);
+  const vision = useVision({ roomId, ownerId: room.created_by, agents: agents ?? [], members });
+  const [describingImage, setDescribingImage] = useState(false);
 
   const me = members.find((m) => m.user_id === profile.id) ?? null;
   const myMemberId = me?.id ?? null;
@@ -172,7 +177,8 @@ function RoomPage() {
     };
   }, [orchestrate, pickSpeakers, queryClient, roomId]);
   const sendMutation = useMutation({
-    mutationFn: ({ body }: { body: string; everyone: boolean }) => send({ data: { roomId, body } }),
+    mutationFn: ({ body, image }: { body: string; image?: { dataUrl: string; description: string }; everyone: boolean }) =>
+      send({ data: { roomId, body, ...(image ? { image } : {}) } }),
     onSuccess: ({ messageId, hasAgents }, { everyone }) => {
       void queryClient.invalidateQueries({ queryKey: ["messages", roomId] });
       if (!hasAgents) return;
@@ -184,6 +190,32 @@ function RoomPage() {
     },
     onError: (e) => toast.error(e.message),
   });
+
+  async function handleSend(body: string, image?: ProcessedImage): Promise<boolean> {
+    let preparedPayload: { dataUrl: string; description: string } | undefined;
+    if (image) {
+      setDescribingImage(true);
+      try {
+        const description = await vision.describeImage(image.dataUrl, body);
+        preparedPayload = { dataUrl: image.dataUrl, description };
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Could not describe the image.");
+        return false;
+      } finally {
+        setDescribingImage(false);
+      }
+    }
+    try {
+      await sendMutation.mutateAsync({
+        body,
+        ...(preparedPayload ? { image: preparedPayload } : {}),
+        everyone: room.turn_mode === "auto" && mentionsEveryone(body),
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   const saveSettings = useServerFn(updateRoomSettings);
   const settings = useMutation({
@@ -228,6 +260,7 @@ function RoomPage() {
           senderKind: message.sender_kind,
           senderRole: message.sender_role,
           body: message.body,
+          imageDescription: message.image_description,
         })),
       });
       return deliverTextFile(text, roomChatLogFilename(room.name, exportedAt));
@@ -245,7 +278,17 @@ function RoomPage() {
     const [result, rows] = await Promise.all([summarize({ data: { roomId } }), fetchAllRoomMessages(roomId)]);
     const input = {
       roomName: room.name,
-      messages: rows.map((m) => ({ senderName: m.sender_name, senderKind: m.sender_kind, body: m.body })),
+      messages: rows.map((m) => ({
+        senderName: m.sender_name,
+        senderKind: m.sender_kind,
+        body: formatMessageWithImage({
+          senderName: m.sender_name,
+          body: m.body,
+          imageDescription: m.image_description,
+          includeInstruction: false,
+          style: "body",
+        }),
+      })),
       notes: (queryClient.getQueryData(notesQuery(roomId).queryKey) ?? []).map((n) => ({ title: n.title, body: n.body, authorName: n.author_name })),
     };
     return { result, recap: localRoomRecap(input), prompt: promptForCopy(buildRoomSummaryPrompt(input)) };
@@ -438,11 +481,13 @@ function RoomPage() {
         ) : (
           <Composer
             members={members.filter((m) => m.id !== myMemberId)}
-            disabled={sendMutation.isPending}
+            disabled={sendMutation.isPending || describingImage}
             running={Boolean(run) && !run?.cancel_requested}
             canStop={owner}
             everyoneAvailable={everyoneMentionAvailable(room, members, myMemberId)}
-            onSend={(body) => sendMutation.mutate({ body, everyone: room.turn_mode === "auto" && mentionsEveryone(body) })}
+            canAttachImage={vision.hasVision}
+            busyLabel={describingImage ? "Looking at the image…" : null}
+            onSend={handleSend}
             onStop={() => stop.mutate()}
           />
         )}
@@ -456,11 +501,13 @@ function RoomPage() {
             <MobileComposer
               typing={typing}
               members={members.filter((m) => m.id !== myMemberId)}
-              disabled={sendMutation.isPending}
+              disabled={sendMutation.isPending || describingImage}
               running={Boolean(run) && !run?.cancel_requested}
               canStop={owner}
               everyoneAvailable={everyoneMentionAvailable(room, members, myMemberId)}
-              onSend={(body) => sendMutation.mutate({ body, everyone: room.turn_mode === "auto" && mentionsEveryone(body) })}
+              canAttachImage={vision.hasVision}
+              busyLabel={describingImage ? "Looking at the image…" : null}
+              onSend={handleSend}
               onStop={() => stop.mutate()}
             />
           )}

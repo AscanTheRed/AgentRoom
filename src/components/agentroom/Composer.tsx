@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from "react";
-import { SendHorizontal, Square, Users } from "lucide-react";
+import { ImagePlus, Loader2, SendHorizontal, Square, Users, X } from "lucide-react";
+import { toast } from "sonner";
+import { preprocessChatImage, type ProcessedImage } from "@/lib/image-client";
 import { Button } from "@/components/ui/button";
 import type { Tables } from "@/integrations/supabase/types";
 import { EVERYONE_MENTION } from "@/lib/turns";
@@ -17,6 +19,8 @@ export function Composer({
   running,
   canStop,
   everyoneAvailable = false,
+  canAttachImage = false,
+  busyLabel = null,
   onSend,
   onStop,
 }: {
@@ -27,10 +31,17 @@ export function Composer({
   canStop: boolean;
   /** Group rooms with an enabled agent: the @ list also offers @everyone. */
   everyoneAvailable?: boolean;
-  onSend: (body: string) => void;
+  /** True when a vision-capable model is available to describe shared images. */
+  canAttachImage?: boolean;
+  /** Inline status label shown while preparing/describing an image before sending. */
+  busyLabel?: string | null;
+  onSend: (body: string, image?: ProcessedImage) => Promise<boolean> | boolean | void;
   onStop: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [pendingImage, setPendingImage] = useState<ProcessedImage | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [value, setValue] = useState("");
   const [caret, setCaret] = useState(0);
   const [active, setActive] = useState(0);
@@ -60,12 +71,32 @@ export function Composer({
     });
   }
 
-  function submit() {
-    const body = value.trim();
-    if (!body || disabled) return;
-    onSend(body);
+  async function attachFile(file: File) {
+    try {
+      const prepared = await preprocessChatImage(file);
+      setPendingImage(prepared);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not attach image.");
+    }
+  }
+
+  function clearDraft() {
     setValue("");
     setCaret(0);
+    setPendingImage(null);
+  }
+
+  function submit() {
+    const body = value.trim();
+    if ((!body && !pendingImage) || disabled) return;
+    const result = pendingImage ? onSend(body, pendingImage) : onSend(body);
+    if (result instanceof Promise) {
+      void result.then((ok) => {
+        if (ok !== false) clearDraft();
+      });
+    } else if (result !== false) {
+      clearDraft();
+    }
   }
 
   return (
@@ -111,7 +142,81 @@ export function Composer({
           )}
         </ul>
       )}
-      <div className="flex items-end gap-2 rounded-xl border bg-card p-2 focus-within:ring-2 focus-within:ring-ring">
+      {pendingImage && (
+        <div className="mb-2 flex items-center gap-2.5 rounded-xl border bg-card px-2.5 py-2">
+          <img src={pendingImage.dataUrl} alt="Image preview" className="size-14 rounded-lg object-cover" />
+          <div className="min-w-0 flex-1 text-xs">
+            <p className="truncate font-medium text-foreground">{pendingImage.name}</p>
+            <p className="text-muted-foreground">{pendingImage.width} × {pendingImage.height}</p>
+          </div>
+          {busyLabel && (
+            <span role="status" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Loader2 className="size-3.5 animate-spin" /> {busyLabel}
+            </span>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7 shrink-0"
+            aria-label="Remove image"
+            disabled={disabled}
+            onClick={() => setPendingImage(null)}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+      )}
+      <div
+        className={cn(
+          "flex items-end gap-2 rounded-xl border bg-card p-2 focus-within:ring-2 focus-within:ring-ring",
+          dragging && "border-primary ring-2 ring-primary/40",
+        )}
+        onDragOver={(e) => {
+          if (!canAttachImage || disabled) return;
+          if (Array.from(e.dataTransfer.items).some((item) => item.kind === "file" && item.type.startsWith("image/"))) {
+            e.preventDefault();
+            setDragging(true);
+          }
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          setDragging(false);
+          if (!canAttachImage || disabled) return;
+          const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("image/"));
+          if (file) {
+            e.preventDefault();
+            void attachFile(file);
+          }
+        }}
+      >
+        {canAttachImage && (
+          <>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void attachFile(file);
+              }}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={disabled}
+              aria-label="Attach image"
+              title="Attach image"
+              className="shrink-0 text-muted-foreground hover:text-foreground"
+              onClick={() => fileRef.current?.click()}
+            >
+              <ImagePlus className="size-4" />
+            </Button>
+          </>
+        )}
         <textarea
           ref={ref}
           value={value}
@@ -127,6 +232,15 @@ export function Composer({
             setDismissed(false);
           }}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+          onPaste={(e) => {
+            if (!canAttachImage || disabled) return;
+            const item = Array.from(e.clipboardData.items).find((i) => i.kind === "file" && i.type.startsWith("image/"));
+            const file = item?.getAsFile();
+            if (file) {
+              e.preventDefault();
+              void attachFile(file);
+            }
+          }}
           onKeyDown={(e) => {
             if (suggestions.length > 0) {
               if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -158,7 +272,7 @@ export function Composer({
             <Square className="size-3 fill-current" /> Stop
           </Button>
         )}
-        <Button type="button" size="icon" onClick={submit} disabled={disabled || !value.trim()} aria-label="Send message" title="Send (Enter)" className="shrink-0">
+        <Button type="button" size="icon" onClick={submit} disabled={disabled || (!value.trim() && !pendingImage)} aria-label="Send message" title="Send (Enter)" className="shrink-0">
           <SendHorizontal className="size-4" />
         </Button>
       </div>

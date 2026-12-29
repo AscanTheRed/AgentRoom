@@ -9,6 +9,7 @@ import { isMuseEmail, MUSE_EMAIL_ERROR } from "./muse";
 import * as rooms from "./rooms.server";
 import * as summary from "./summary.server";
 import * as tokens from "./tokens.server";
+import { describeImageWithServerAgent } from "./vision.server";
 
 const id = z.string().uuid();
 const role = z.enum(["companion", "advisor", "specialist"]);
@@ -176,8 +177,36 @@ export const enterRoom = createServerFn({ method: "POST" })
 
 export const sendMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ roomId: id, body: z.string().trim().min(1).max(8000)}).parse(d))
-  .handler(({ data, context }) => rooms.sendMessage(context.userId, data.roomId, data.body));
+  .inputValidator((d) =>
+    z
+      .object({
+        roomId: id,
+        body: z.string().trim().max(8000),
+        image: z
+          .object({
+            dataUrl: z.string().min(30).max(12_000_000),
+            description: z.string().trim().min(1).max(4000),
+          })
+          .optional(),
+      })
+      .refine((v) => v.body.length > 0 || Boolean(v.image), "Write a message or attach an image.")
+      .parse(d),
+  )
+  .handler(({ data, context }) => rooms.sendMessage(context.userId, data.roomId, data.body, data.image));
+
+export const describeRoomImage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        roomId: id,
+        agentId: id,
+        imageDataUrl: z.string().min(30).max(12_000_000),
+        userText: z.string().max(4000).optional(),
+      })
+      .parse(d),
+  )
+  .handler(({ data, context }) => describeImageWithServerAgent(context.userId, data));
 
 export const orchestrateRoom = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

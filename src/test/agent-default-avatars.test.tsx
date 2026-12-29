@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: undefined }),
   useMutation: () => ({ isPending: false, mutate: vi.fn() }),
 }));
-vi.mock("@/lib/agents.functions", () => ({ fetchProviderModels: vi.fn(), getExternalAgentAccess: vi.fn(), saveAgent: vi.fn(), testProviderModel: vi.fn() }));
+vi.mock("@/lib/agents.functions", () => ({ detectAgentVision: vi.fn(), fetchProviderModels: vi.fn(), getExternalAgentAccess: vi.fn(), saveAgent: vi.fn(), testProviderModel: vi.fn() }));
 vi.mock("@/components/agentroom/RoomSettingsDialog", () => ({ WebhookFields: () => null }));
 vi.mock("@/components/agentroom/DeleteAgentDialog", () => ({ DeleteAgentDialog: () => null }));
 vi.mock("@/components/agentroom/ExternalAgentAccess", () => ({ ExternalAgentAccess: () => null, RegenerateExternalAgentToken: () => null, TokenReveal: () => null }));
