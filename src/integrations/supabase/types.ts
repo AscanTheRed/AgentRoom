@@ -19,6 +19,7 @@ export type Database = {
           agent_id: string
           created_at: string
           is_muse: boolean
+          incoming_kind?: string | null
           last_listen_at: string | null
           last_webhook_at: string | null
           last_webhook_error: string | null
@@ -39,6 +40,7 @@ export type Database = {
           agent_id: string
           created_at?: string
           is_muse?: boolean
+          incoming_kind?: string | null
           last_listen_at?: string | null
           last_webhook_at?: string | null
           last_webhook_error?: string | null
@@ -58,6 +60,7 @@ export type Database = {
           agent_id?: string
           created_at?: string
           is_muse?: boolean
+          incoming_kind?: string | null
           last_listen_at?: string | null
           last_webhook_at?: string | null
           last_webhook_error?: string | null
@@ -641,6 +644,7 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
+          incoming_kind?: string | null
           is_muse: boolean
           last_listen_at: string | null
           last_used_at: string | null
@@ -663,6 +667,7 @@ export type Database = {
           created_at?: string
           created_by: string
           id?: string
+          incoming_kind?: string | null
           is_muse?: boolean
           last_listen_at?: string | null
           last_used_at?: string | null
@@ -684,6 +689,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
+          incoming_kind?: string | null
           is_muse?: boolean
           last_listen_at?: string | null
           last_used_at?: string | null

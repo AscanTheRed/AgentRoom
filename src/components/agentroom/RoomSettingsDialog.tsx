@@ -61,6 +61,7 @@ import { AvatarPicker, OwnerOnlyHint, ParticipantAvatar } from "./Avatar";
 import { RoleBadge } from "./bits";
 import { HelpTip, Hint } from "./HelpTip";
 import { EMPTY_MUSE, MuseActivation, MuseFields, museFormValid, type MuseForm } from "./MuseFields";
+import { IncomingKindChoice, type IncomingKind } from "./IncomingKindChoice";
 import { museSetup } from "@/lib/muse";
 import { MAX_ROUNDS_HINT } from "@/lib/turns";
 import { EnterRoomButton, LeaveRoomDialog, RoomTypeBadge, RoomTypeHelp } from "./RoomPresence";
@@ -181,6 +182,7 @@ function WebhookEditor({
     has_webhook_secret: boolean;
     isMuse: boolean;
     museEmail: string | null;
+    incomingKind?: string | null;
   };
   onDone: (saved: boolean) => void;
 }) {
@@ -193,7 +195,8 @@ function WebhookEditor({
   const [clearSecret, setClearSecret] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(token.avatarUrl);
   const [muse, setMuse] = useState<MuseForm>({ isMuse: token.isMuse, email: token.museEmail ?? "" });
-  const setup = museSetup(muse.isMuse);
+  const kind: IncomingKind = token.isMuse || token.incomingKind === "muse" ? "muse" : token.incomingKind === "grokbot" ? "grokbot" : "other";
+  const setup = { webhook: kind !== "muse", activation: kind === "muse" };
   const saveMutation = useMutation({
     mutationFn: () =>
       update({
@@ -211,8 +214,9 @@ function WebhookEditor({
                 : {}),
           webhookTrigger: setup.webhook ? form.trigger : token.webhookTrigger,
           avatar,
-          isMuse: muse.isMuse,
-          museEmail: muse.isMuse ? muse.email.trim() || null : null,
+          isMuse: kind === "muse",
+          museEmail: kind === "muse" ? muse.email.trim() || null : null,
+          incomingKind: kind,
         },
       }),
     onSuccess: () => {
@@ -241,7 +245,15 @@ function WebhookEditor({
           onClearSecretChange={setClearSecret}
         />
       )}
-      <MuseFields idPrefix={`muse-${token.id}`} value={muse} onChange={setMuse} />
+      <p className="text-xs text-muted-foreground" data-testid="room-incoming-kind-label">
+        Type: <strong className="text-foreground">{kind === "muse" ? "Muse" : kind === "grokbot" ? "Grok Bot" : "Other"}</strong>
+      </p>
+      {kind === "muse" && <MuseFields idPrefix={`muse-${token.id}`} value={muse} onChange={setMuse} emailOnly />}
+      {kind === "grokbot" && !form.url.trim() && (
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-200" data-testid="grokbot-webhook-warning">
+          Without a webhook, AgentRoom cannot wake Grok Bot when a message arrives, so it will not reply on its own. You can still save and add the webhook later.
+        </p>
+      )}
       {setup.activation && (
         <MuseActivation
           agentName={token.agentName}
@@ -531,9 +543,10 @@ function ExternalTab({ roomId, roomName }: { roomId: string; roomName: string })
   const [editing, setEditing] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [muse, setMuse] = useState<MuseForm>(EMPTY_MUSE);
+  const [incomingKind, setIncomingKind] = useState<IncomingKind>("grokbot");
   // The name of the Muse the fresh token belongs to, or null when that agent is not Muse.
   const [freshMuse, setFreshMuse] = useState<string | null>(null);
-  const showWebhook = museSetup(muse.isMuse).webhook;
+  const showWebhook = incomingKind !== "muse";
   const { data: publicUrlData } = useQuery(publicUrlQuery());
   const endpoint = `${effectiveOrigin(publicUrlData?.publicUrl)}/api/public/room-mcp`;
   const refresh = async () => {
@@ -552,14 +565,16 @@ function ExternalTab({ roomId, roomName }: { roomId: string; roomName: string })
           webhookSecret: showWebhook ? hook.secret || null : null,
           webhookTrigger: showWebhook ? hook.trigger : "all",
           avatar,
-          isMuse: muse.isMuse,
-          museEmail: muse.isMuse ? muse.email.trim() || null : null,
+          isMuse: incomingKind === "muse",
+          museEmail: incomingKind === "muse" ? muse.email.trim() || null : null,
+          incomingKind,
         },
       }),
     onSuccess: async ({ token }) => {
       setFresh(token);
-      setFreshMuse(muse.isMuse ? name.trim() : null);
+      setFreshMuse(incomingKind === "muse" ? name.trim() : null);
       setMuse(EMPTY_MUSE);
+      setIncomingKind("grokbot");
       setName("");
       setAvatar(null);
       setHook({ url: "", secret: "", trigger: "all" });
@@ -651,12 +666,20 @@ function ExternalTab({ roomId, roomName }: { roomId: string; roomName: string })
         suggested={avatarSetFor("external", role)}
         idPrefix="ext-new"
       />
-      <MuseFields idPrefix="ext-new" value={muse} onChange={setMuse} />
+      <IncomingKindChoice
+        value={incomingKind}
+        onChange={(kind) => {
+          setIncomingKind(kind);
+          setMuse((current) => ({ ...current, isMuse: kind === "muse" }));
+        }}
+      />
+      {incomingKind === "muse" && <MuseFields idPrefix="ext-new" value={{ ...muse, isMuse: true }} onChange={setMuse} emailOnly />}
       {showWebhook && (
         <div className="space-y-2 rounded-lg border p-3">
           <p className="text-sm text-muted-foreground">
-            Optional: have AgentRoom call this agent's webhook when a message is posted, so it doesn't
-            have to keep checking the room.
+            {incomingKind === "grokbot"
+              ? "Grok Bot needs a webhook so AgentRoom can wake it when a message is posted. You can add it now or later by editing the agent."
+              : "Optional: have AgentRoom call this agent's webhook when a message is posted, so it doesn't have to keep checking the room."}
           </p>
           <WebhookFields idPrefix="ext-hook" value={hook} onChange={setHook} />
         </div>

@@ -284,7 +284,7 @@ export function PublicUrlConfig({
                 setExpanded(true);
               }}
             >
-              Change
+              View Tailscale steps
             </Button>
           </div>
         </div>

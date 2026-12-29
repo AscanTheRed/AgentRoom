@@ -38,6 +38,8 @@ export interface SaveAgentInput {
   /** External agents only. Leaving isMuse out keeps the saved Muse choice and address. */
   isMuse?: boolean | undefined;
   museEmail?: string | null | undefined;
+  /** External agents only: which kind was chosen (Grok Bot, Muse or Other). */
+  incomingKind?: "grokbot" | "muse" | "other" | undefined;
 }
 
 /** `token` is set once, when a reusable external agent is created: it is never readable again. */
@@ -58,13 +60,14 @@ async function saveExternalAgent(userId: string, input: SaveAgentInput, existing
   const secret = input.webhookSecret === undefined ? undefined : normalizeWebhookSecret(input.webhookSecret);
   const secretField = secret === undefined ? {} : { webhook_secret_enc: secret ? await encryptJson(secret) : null };
   const museField = input.isMuse === undefined ? {} : museSettings(input.isMuse, input.museEmail);
+  const kindField = input.incomingKind === undefined ? {} : { incoming_kind: input.incomingKind };
 
   if (existingId) {
     const { error } = await supabaseAdmin.from("agents").update({ name: input.name, role: input.role, ...avatarField }).eq("id", existingId);
     if (error) throw new Error("Could not save the agent.");
     const { error: hookError } = await supabaseAdmin
       .from("agent_mcp_tokens")
-      .update({ webhook_url: webhookUrl, webhook_trigger: webhookTrigger, ...secretField, ...museField, updated_at: new Date().toISOString() })
+      .update({ webhook_url: webhookUrl, webhook_trigger: webhookTrigger, ...secretField, ...museField, ...kindField, updated_at: new Date().toISOString() })
       .eq("agent_id", existingId);
     if (hookError) throw new Error("Could not save the webhook.");
     return { agentId: existingId, token: null };
@@ -85,6 +88,7 @@ async function saveExternalAgent(userId: string, input: SaveAgentInput, existing
     webhook_trigger: webhookTrigger,
     ...secretField,
     ...museField,
+    ...kindField,
   });
   if (tokenError) {
     await supabaseAdmin.from("agents").delete().eq("id", data.id);
@@ -224,7 +228,7 @@ export async function getExternalAgentAccess(userId: string, agentId: string) {
   await ownedExternalAgent(userId, agentId);
   const { data } = await supabaseAdmin
     .from("agent_mcp_tokens")
-    .select("token_hint, token_revoked_at, token_last_used_at, webhook_url, webhook_secret_enc, webhook_trigger, last_webhook_at, last_webhook_status, last_webhook_error, is_muse, muse_email")
+    .select("token_hint, token_revoked_at, token_last_used_at, webhook_url, webhook_secret_enc, webhook_trigger, last_webhook_at, last_webhook_status, last_webhook_error, is_muse, muse_email, incoming_kind")
     .eq("agent_id", agentId)
     .maybeSingle();
   return {
@@ -238,6 +242,8 @@ export async function getExternalAgentAccess(userId: string, agentId: string) {
     last_webhook_status: data?.last_webhook_status ?? null,
     last_webhook_error: data?.last_webhook_error ?? null,
     is_muse: data?.is_muse ?? false,
+    // Existing agents without a saved kind: Muse when marked as Muse, otherwise Other.
+    incoming_kind: data?.is_muse ? "muse" : data?.incoming_kind === "grokbot" ? "grokbot" : "other",
     muse_email: data?.muse_email ?? null,
   };
 }

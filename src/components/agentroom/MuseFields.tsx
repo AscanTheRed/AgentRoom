@@ -35,25 +35,30 @@ export function MuseFields({
   idPrefix,
   value,
   onChange,
+  emailOnly = false,
 }: {
   idPrefix: string;
   value: MuseForm;
   onChange: (next: MuseForm) => void;
+  /** Muse is chosen as its own type, so only the optional email is shown, without the "This agent is Muse" switch. */
+  emailOnly?: boolean;
 }) {
   const invalid = !museFormValid(value);
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <Switch
-          id={`${idPrefix}-muse`}
-          checked={value.isMuse}
-          onCheckedChange={(isMuse) => onChange({ ...value, isMuse })}
-        />
-        <Label htmlFor={`${idPrefix}-muse`} className="font-normal">
-          This agent is Muse
-        </Label>
-      </div>
-      {museSetup(value.isMuse).emailField && (
+      {!emailOnly && (
+        <div className="flex items-center gap-2">
+          <Switch
+            id={`${idPrefix}-muse`}
+            checked={value.isMuse}
+            onCheckedChange={(isMuse) => onChange({ ...value, isMuse })}
+          />
+          <Label htmlFor={`${idPrefix}-muse`} className="font-normal">
+            This agent is Muse
+          </Label>
+        </div>
+      )}
+      {(emailOnly || museSetup(value.isMuse).emailField) && (
         <div className="space-y-2">
           <div className="flex items-center gap-1">
             <Label htmlFor={`${idPrefix}-muse-email`}>Muse email (optional)</Label>

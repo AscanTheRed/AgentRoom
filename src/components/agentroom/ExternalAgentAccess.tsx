@@ -33,6 +33,8 @@ export interface ExternalAccess {
   last_webhook_error: string | null;
   is_muse: boolean;
   muse_email: string | null;
+  /** "grokbot" | "muse" | "other"; older agents are Muse when is_muse, otherwise Other. */
+  incoming_kind?: string | null;
 }
 
 function copy(text: string, label: string) {
@@ -43,9 +45,10 @@ function copy(text: string, label: string) {
 }
 
 /** The one-time view of a new token, with the endpoint and Step 5 agent connection guide. */
-export function TokenReveal({ token, agentName = "Grok Bot" }: { token: string; agentName?: string }) {
+export function TokenReveal({ token, agentName = "Grok Bot", kind }: { token: string; agentName?: string; kind?: "grokbot" | "custom" }) {
   const { data: publicUrlData } = useQuery(publicUrlQuery());
-  const [guideTab, setGuideTab] = useState<"grokbot" | "custom">("grokbot");
+  const [guideTab, setGuideTab] = useState<"grokbot" | "custom">(kind ?? "grokbot");
+  const shownGuide = kind ?? guideTab;
   const baseOrigin = effectiveOrigin(publicUrlData?.publicUrl);
   const endpoint = `${baseOrigin}/api/public/room-mcp`;
   const localOnly = isLocalOrigin(baseOrigin);
@@ -88,7 +91,7 @@ export function TokenReveal({ token, agentName = "Grok Bot" }: { token: string; 
       <div className="space-y-2.5 rounded-md border bg-background p-3" data-testid="connect-agent-guide">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-medium text-foreground">Connect your agent</p>
-          <div className="flex gap-1">
+          {!kind && <div className="flex gap-1">
             <Button
               type="button"
               size="sm"
@@ -107,10 +110,10 @@ export function TokenReveal({ token, agentName = "Grok Bot" }: { token: string; 
             >
               Custom agent
             </Button>
-          </div>
+          </div>}
         </div>
 
-        {guideTab === "grokbot" ? (
+        {shownGuide === "grokbot" ? (
           <div className="space-y-2">
             <ol className="list-decimal space-y-1 pl-4 text-xs leading-5 text-muted-foreground">
               {usingTailscale && (

@@ -23,7 +23,7 @@ export async function listRoomTokens(userId: string, roomId: string) {
   await requireRoomOwner(roomId, userId);
   const { data } = await supabaseAdmin
     .from("room_mcp_tokens")
-    .select("id, token_hint, revoked_at, last_used_at, created_at, webhook_url, webhook_secret_enc, webhook_trigger, last_webhook_at, last_webhook_status, last_webhook_error, is_muse, muse_email, room_members(display_name, role, avatar_url)")
+    .select("id, token_hint, revoked_at, last_used_at, created_at, webhook_url, webhook_secret_enc, webhook_trigger, last_webhook_at, last_webhook_status, last_webhook_error, is_muse, muse_email, incoming_kind, room_members(display_name, role, avatar_url)")
     .eq("room_id", roomId)
     .order("created_at", { ascending: false });
   // The webhook secret never leaves the server: the browser only learns whether one is set.
@@ -44,6 +44,7 @@ export async function listRoomTokens(userId: string, roomId: string) {
     lastWebhookError: t.last_webhook_error,
     isMuse: t.is_muse,
     museEmail: t.muse_email,
+    incomingKind: t.is_muse ? "muse" : t.incoming_kind === "grokbot" ? "grokbot" : "other",
   }));
 }
 
@@ -59,6 +60,7 @@ export async function createRoomToken(
     avatar?: string | null | undefined;
     isMuse?: boolean | undefined;
     museEmail?: string | null | undefined;
+    incomingKind?: "grokbot" | "muse" | "other" | undefined;
   },
 ) {
   await requireRoomOwner(input.roomId, userId);
@@ -84,6 +86,7 @@ export async function createRoomToken(
     webhook_secret_enc: webhookSecretEnc,
     webhook_trigger: input.webhookTrigger ?? "all",
     ...muse,
+    ...(input.incomingKind === undefined ? {} : { incoming_kind: input.incomingKind }),
   });
   if (tokenError) {
     await supabaseAdmin.from("room_members").delete().eq("id", member.id);
@@ -104,6 +107,7 @@ export async function updateRoomTokenWebhook(
     /** Leaving isMuse out keeps the saved Muse choice and address. */
     isMuse?: boolean | undefined;
     museEmail?: string | null | undefined;
+    incomingKind?: "grokbot" | "muse" | "other" | undefined;
   },
 ) {
   const { data: token } = await supabaseAdmin.from("room_mcp_tokens").select("id, room_id, member_id, revoked_at").eq("id", tokenId).maybeSingle();
@@ -111,10 +115,11 @@ export async function updateRoomTokenWebhook(
   await requireRoomOwner(token.room_id, userId);
   if (token.revoked_at) throw new Error("This token has been revoked.");
   const avatarUrl = input.avatar === undefined ? undefined : normalizeAvatar(input.avatar, userId);
-  const patch: { webhook_url: string | null; webhook_trigger: WebhookTrigger; webhook_secret_enc?: string | null; is_muse?: boolean; muse_email?: string | null } = {
+  const patch: { webhook_url: string | null; webhook_trigger: WebhookTrigger; webhook_secret_enc?: string | null; is_muse?: boolean; muse_email?: string | null; incoming_kind?: string } = {
     webhook_url: cleanWebhookUrl(input.webhookUrl),
     webhook_trigger: input.webhookTrigger,
     ...(input.isMuse === undefined ? {} : museSettings(input.isMuse, input.museEmail)),
+    ...(input.incomingKind === undefined ? {} : { incoming_kind: input.incomingKind }),
   };
   if (input.webhookSecret !== undefined) {
     const secret = normalizeWebhookSecret(input.webhookSecret);

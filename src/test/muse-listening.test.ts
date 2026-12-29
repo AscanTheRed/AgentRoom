@@ -244,9 +244,9 @@ describe("Muse-only setup: email field, activation panel, no webhook section", (
   it("hides the webhook section behind that rule on every Muse screen", () => {
     const agentDialog = readFileSync("src/components/agentroom/AgentDialog.tsx", "utf8");
     const roomSettings = readFileSync("src/components/agentroom/RoomSettingsDialog.tsx", "utf8");
-    expect(agentDialog).toMatch(/\{showWebhook && \(\s*<>\s*<div[^>]*>\s*Webhook/);
+    expect(agentDialog).toMatch(/\{showWebhook && agent && \(\s*<>\s*<div[^>]*>\s*Webhook/);
     // Room settings: the create form and the token editor.
-    expect(roomSettings).toMatch(/\{showWebhook && \([\s\S]{0,400}<WebhookFields idPrefix="ext-hook"/);
+    expect(roomSettings).toMatch(/\{showWebhook && \([\s\S]{0,900}<WebhookFields idPrefix="ext-hook"/);
     expect(roomSettings).toMatch(/\{setup\.webhook && \(\s*<WebhookFields/);
     expect((agentDialog + roomSettings).match(/<WebhookFields/g)).toHaveLength(3);
   });
@@ -377,7 +377,7 @@ describe("Muse activation prompt", () => {
     const agents = readFileSync("src/components/agentroom/AgentDialog.tsx", "utf8");
     const room = readFileSync("src/components/agentroom/RoomSettingsDialog.tsx", "utf8");
     expect(agents).toContain("regenerateAction={");
-    expect(agents).toContain("hideRegenerate={muse.isMuse}");
+    expect(agents).toContain('hideRegenerate={incomingKind === "muse"}');
     expect(room).toContain("To replace it, revoke this token below, then use Generate token above to create a new one for Muse.");
   });
 

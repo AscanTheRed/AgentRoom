@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ArrowRight, Cable, Check, ExternalLink, KeyRound, Laptop, Loader2, Radio } from "lucide-react";
@@ -59,9 +59,13 @@ import { DeleteAgentDialog } from "./DeleteAgentDialog";
 import { AvatarPicker, ParticipantAvatar } from "./Avatar";
 import { StatusBadge } from "./bits";
 import { ExternalAgentAccess, RegenerateExternalAgentToken, TokenReveal } from "./ExternalAgentAccess";
+import { ConnectAgentStep } from "./ConnectAgentStep";
 import { HelpTip } from "./HelpTip";
 import { LocalLlmConnection } from "./LocalLlmConnection";
-import { PublicUrlConfig } from "./PublicUrlConfig";
+import { PublicUrlConfig, usePublicUrl } from "./PublicUrlConfig";
+import { IncomingAccessStep, type AccessMode } from "./IncomingAccessStep";
+import { IncomingKindChoice, type IncomingKind } from "./IncomingKindChoice";
+import { isTailscaleUrl } from "@/lib/tailscale";
 import { EMPTY_MUSE, MuseActivation, MuseFields, museFormValid, type MuseForm } from "./MuseFields";
 import { museSetup } from "@/lib/muse";
 import { WebhookFields, type WebhookForm } from "./RoomSettingsDialog";
@@ -69,7 +73,7 @@ import { WebhookFields, type WebhookForm } from "./RoomSettingsDialog";
 type Role = "companion" | "advisor" | "specialist";
 type Tab = AgentConnectionTab;
 // API agents pass through "provider" and "connection" before their details, Local LLM agents through "connection"; the other types go straight to "config".
-type Step = "type" | "provider" | "connection" | "config";
+type Step = "type" | "provider" | "connection" | "config" | "ts-install" | "ts-serve" | "connect";
 /** Above this many models a quick filter is shown. */
 const MODEL_FILTER_FROM = 12;
 
@@ -144,6 +148,18 @@ export function AgentDialog({
   const [clearSecret, setClearSecret] = useState(false);
   const [muse, setMuse] = useState<MuseForm>(EMPTY_MUSE);
   const [freshToken, setFreshToken] = useState<string | null>(null);
+  // New incoming agents: the id of the agent created on the details screen, so going Back from the
+  // connection screen and saving again updates that agent instead of creating a duplicate.
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [accessMode, setAccessMode] = useState<AccessMode>("tailscale");
+  const [hookSaved, setHookSaved] = useState<WebhookForm>({ url: "", secret: "", trigger: "all" });
+  const saveBeforeDoneRef = useRef<(() => Promise<boolean>) | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const savedAccessUrl = usePublicUrl();
+  // Which incoming agent is being added or edited: Grok Bot, Muse or Other.
+  const [incomingKind, setIncomingKind] = useState<IncomingKind>("grokbot");
+  // Editing waits for the saved kind before writing it back, so a quick save cannot overwrite it.
+  const [kindKnown, setKindKnown] = useState(true);
   const loadAccess = useServerFn(getExternalAgentAccess);
   const externalId = open && agent?.connector === "external" ? agent.id : null;
   const { data: access } = useQuery({
@@ -155,6 +171,7 @@ export function AgentDialog({
   const savedHookTrigger = access?.webhook_trigger;
   const savedMuse = access?.is_muse;
   const savedMuseEmail = access?.muse_email;
+  const savedKind = access?.incoming_kind;
 
   function applyPreset(p: AgentPreset, resetAvatarChoice = false) {
     setTab(p.tab);
@@ -179,6 +196,7 @@ export function AgentDialog({
     }
     setAccent(null);
     setMuse({ isMuse: p.muse === true, email: "" });
+    if (p.tab === "external") setIncomingKind(p.muse ? "muse" : p.name === "Grok Bot" ? "grokbot" : "other");
   }
 
   function chooseType(next: Tab) {
@@ -249,9 +267,13 @@ export function AgentDialog({
     setHook({ url: "", secret: "", trigger: "all" });
     setClearSecret(false);
     setFreshToken(null);
+    setCreatedId(null);
+    setHookSaved({ url: "", secret: "", trigger: "all" });
     resetModels();
     setTested(null);
     if (agent) {
+      setKindKnown(agent.connector !== "external");
+      setIncomingKind("other");
       setMuse(EMPTY_MUSE);
       setStep("config");
       // A Local LLM agent keeps its own editor on both roads, so the road can be switched.
@@ -275,23 +297,43 @@ export function AgentDialog({
       setAvatar(agent.avatar_url);
       setAccent(agentAccentColor(agent.accent_color));
     } else {
+      setKindKnown(true);
       setAvatarChosenByUser(false);
       if (preset?.name) setStarts({ ...DEFAULT_START, [preset.tab]: preset.name });
       applyPreset(preset ?? startingPreset("openai", DEFAULT_START.openai), true);
       // Without a preset the wizard starts by asking which kind of agent to add.
-      setStep(!preset ? "type" : preset.tab === "openai" ? "provider" : preset.tab === "local" ? "connection" : "config");
+      // A new incoming agent always walks through the five screens, starting with the connection choice.
+      setStep(!preset || preset.tab === "external" ? "type" : preset.tab === "openai" ? "provider" : preset.tab === "local" ? "connection" : "config");
     }
   }, [open, agent, preset]);
 
   useEffect(() => {
     // Fill the webhook fields with the saved settings once they are known. The secret itself never arrives.
-    if (open && savedHookTrigger !== undefined) setHook({ url: savedHookUrl ?? "", secret: "", trigger: savedHookTrigger });
+    if (open && savedHookTrigger !== undefined) {
+      setHook({ url: savedHookUrl ?? "", secret: "", trigger: savedHookTrigger });
+      setHookSaved({ url: savedHookUrl ?? "", secret: "", trigger: savedHookTrigger });
+    }
   }, [open, savedHookUrl, savedHookTrigger]);
+
+  // Start a new incoming agent in custom mode only when a non-Tailscale address is already saved.
+  useEffect(() => {
+    if (open && !agent) setAccessMode(savedAccessUrl && !isTailscaleUrl(savedAccessUrl) ? "custom" : "tailscale");
+    // Only when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, agent]);
 
   useEffect(() => {
     // The saved Muse choice of an existing incoming agent arrives with its access details.
     if (open && savedMuse !== undefined) setMuse({ isMuse: savedMuse, email: savedMuseEmail ?? "" });
   }, [open, savedMuse, savedMuseEmail]);
+
+  useEffect(() => {
+    // Editing: the saved kind decides which fields are shown. Muse wins when the agent is marked as Muse.
+    if (open && agent && savedMuse !== undefined) {
+      setIncomingKind(savedMuse ? "muse" : savedKind === "grokbot" ? "grokbot" : "other");
+      setKindKnown(true);
+    }
+  }, [open, agent, savedMuse, savedKind]);
 
   const isMcp = tab === "mcp";
   const isExternal = tab === "external";
@@ -305,13 +347,16 @@ export function AgentDialog({
       ? { agentId: agent.id }
       : {};
   const localUrlOk = directRoad ? isLoopbackUrl(baseUrl) : isTunnelUrl(baseUrl);
-  const showWebhook = museSetup(muse.isMuse).webhook;
+  const showWebhook = incomingKind !== "muse";
+  const savedAddress = savedAccessUrl.trim();
+  const addressReady =
+    accessMode === "custom" ? Boolean(savedAddress) && !isTailscaleUrl(savedAddress) : isTailscaleUrl(savedAddress);
   const mutation = useMutation({
     mutationFn: () =>
       save({
         data: isExternal
           ? {
-              ...(agent ? { id: agent.id } : {}),
+              ...(agent ? { id: agent.id } : createdId ? { id: createdId } : {}),
               name,
               role,
               connector: "external",
@@ -320,8 +365,9 @@ export function AgentDialog({
               // Muse has no webhook section: a new Muse gets no webhook, an existing one keeps what was saved.
               webhookUrl: showWebhook ? hook.url.trim() || null : (savedHookUrl ?? null),
               webhookTrigger: showWebhook ? hook.trigger : (savedHookTrigger ?? "all"),
-              isMuse: muse.isMuse,
-              museEmail: muse.isMuse ? muse.email.trim() || null : null,
+              isMuse: incomingKind === "muse",
+              museEmail: incomingKind === "muse" ? muse.email.trim() || null : null,
+              ...(agent && !kindKnown ? {} : { incomingKind }),
               // null clears the secret, a new value replaces it, leaving it out keeps the saved one.
               ...(!showWebhook ? {} : clearSecret ? { webhookSecret: null } : hook.secret ? { webhookSecret: hook.secret } : {}),
             }
@@ -362,8 +408,13 @@ export function AgentDialog({
       if (isLocal) writeLocalKey(agentId, directRoad ? apiKey : "");
       if (isExternal) {
         await queryClient.invalidateQueries({ queryKey: ["agent-access", agentId] });
-        // A new external agent's token is shown once, so the dialog stays open on it.
-        if (token) return setFreshToken(token);
+        // A new external agent's token is shown once, on the connection screen (step 5).
+        if (!agent) {
+          setCreatedId(agentId);
+          if (token) setFreshToken(token);
+          setStep("connect");
+          return;
+        }
         setHook((h) => ({ ...h, secret: "" }));
         setClearSecret(false);
       }
@@ -508,7 +559,7 @@ export function AgentDialog({
             {agent?.status_detail && agent.status !== "connected"
               ? agent.status_detail
               : step === "type"
-                ? `Step 1 of ${tab === "openai" ? 4 : isLocal ? 3 : 2} — choose how this agent connects.`
+                ? `Step 1 of ${tab === "openai" ? 4 : isLocal ? 3 : isExternal ? 5 : 2} — choose how this agent connects.`
                 : step === "connection" && isLocal
                   ? `Step ${agent ? "1 of 2" : "2 of 3"} — choose your runner and how AgentRoom reaches it.`
                   : step === "config" && isLocal
@@ -521,9 +572,19 @@ export function AgentDialog({
                     ? `Step ${agent ? "2 of 3" : "3 of 4"} — connect with the Base URL and API key. Keys are stored encrypted and never sent back to a browser.`
                     : tab === "openai" && !agent
                       ? "Step 4 of 4 — choose a model and fill in the agent's details."
-                      : agent
-                        ? "Keys and sign-in tokens are stored encrypted on the server and never sent back to a browser."
-                        : "Step 2 of 2 — fill in its details. Keys and tokens are stored encrypted and never sent back to a browser."}
+                      : step === "ts-install"
+                        ? "Step 2 of 5 — install Tailscale and sign in."
+                        : step === "ts-serve"
+                          ? accessMode === "custom"
+                            ? "Step 3 of 5 — set the Cloudflare or custom HTTPS address."
+                            : "Step 3 of 5 — start Tailscale Serve and confirm the address."
+                          : step === "connect"
+                            ? `Step 5 of 5 — connect ${incomingKind === "muse" ? "Muse" : incomingKind === "grokbot" ? "Grok Bot" : name.trim() || "your agent"}: ${incomingKind === "muse" ? "activation instructions and token." : "instructions, token and webhook."}`
+                            : isExternal && !agent
+                              ? "Step 4 of 5 — fill in the agent's details. Saving creates its token, shown once on the next screen."
+                              : agent
+                                ? "Keys and sign-in tokens are stored encrypted on the server and never sent back to a browser."
+                                : "Step 2 of 2 — fill in its details. Keys and tokens are stored encrypted and never sent back to a browser."}
           </DialogDescription>
         </DialogHeader>
 
@@ -562,17 +623,27 @@ export function AgentDialog({
                         </span>
                       </div>
                     </label>
-                    {selected && t.tab !== "openai" && t.tab !== "local" && (
+                    {selected && t.tab === "external" && (
+                      <IncomingKindChoice
+                        value={incomingKind}
+                        onChange={(kind) => {
+                          setIncomingKind(kind);
+                          chooseStart("external", kind === "muse" ? "Muse" : kind === "grokbot" ? "Grok Bot" : "Custom incoming agent");
+                          setIncomingKind(kind);
+                        }}
+                      />
+                    )}
+                    {selected && t.tab === "mcp" && (
                       <div className="space-y-1.5 border-t px-3 py-2.5">
                         <Label htmlFor={`agent-start-${t.tab}`} className="text-xs">
-                          {t.tab === "mcp" ? "Animates companion" : t.tab === "external" ? "Starting example" : "Starting point"}
+                          {t.tab === "mcp" ? "Animates companion" : "Starting point"}
                         </Label>
                         <Select value={starts[t.tab]} onValueChange={(label) => chooseStart(t.tab, label)}>
-                          <SelectTrigger id={`agent-start-${t.tab}`} size="sm" aria-label={t.tab === "mcp" ? "Animates companion" : t.tab === "external" ? "Starting example" : "Starting point"}>
+                          <SelectTrigger id={`agent-start-${t.tab}`} size="sm" aria-label={t.tab === "mcp" ? "Animates companion" : "Starting point"}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {t.tab === "mcp" ? (
+                            {(
                               <>
                                 {MCP_COMPANIONS.map((p) => (
                                   <SelectItem key={p.label} value={p.label}>
@@ -589,12 +660,6 @@ export function AgentDialog({
                                   </span>
                                 </SelectItem>
                               </>
-                            ) : (
-                              STARTING_PRESETS[t.tab].map((p) => (
-                                <SelectItem key={p.label} value={p.label}>
-                                  {p.label}
-                                </SelectItem>
-                              ))
                             )}
                           </SelectContent>
                         </Select>
@@ -855,11 +920,11 @@ export function AgentDialog({
 
         {step === "config" && tab === "external" && (
           <div className="space-y-4">
-            {freshToken ? (
-              museSetup(muse.isMuse).activation ? (
+            {agent && freshToken ? (
+              incomingKind === "muse" ? (
                 <MuseActivation agentName={name} scope={{ kind: "agent" }} token={freshToken} />
               ) : (
-                <TokenReveal token={freshToken} agentName={name} />
+                <TokenReveal token={freshToken} agentName={name} kind={incomingKind === "other" ? "custom" : "grokbot"} />
               )
             ) : (
               <>
@@ -869,10 +934,15 @@ export function AgentDialog({
                     of them.
                   </p>
                 )}
-                <PublicUrlConfig compact idPrefix="agent-public-url" context="agent" />
+                {agent && <PublicUrlConfig compact idPrefix="agent-public-url" context="agent" />}
                 {nameAndRole(["companion", "advisor", "specialist"])}
-                <MuseFields idPrefix="agent" value={muse} onChange={changeMuse} />
-                {showWebhook && (
+                {incomingKind === "muse" && <MuseFields idPrefix="agent" value={muse} onChange={changeMuse} emailOnly />}
+                {agent && (
+                  <p className="text-xs text-muted-foreground" data-testid="incoming-kind-label">
+                    Type: <strong className="text-foreground">{incomingKind === "muse" ? "Muse" : incomingKind === "grokbot" ? "Grok Bot" : "Other"}</strong>
+                  </p>
+                )}
+                {showWebhook && agent && (
                   <>
                     <div className="flex items-center gap-1 text-sm font-medium">
                       Webhook
@@ -896,6 +966,11 @@ export function AgentDialog({
                       clearSecret={clearSecret}
                       onClearSecretChange={setClearSecret}
                     />
+                    {incomingKind === "grokbot" && !hook.url.trim() && (
+                      <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-200" data-testid="grokbot-webhook-warning">
+                        Without a webhook, AgentRoom cannot wake Grok Bot when a message arrives, so it will not reply on its own. You can still save and add the webhook later.
+                      </p>
+                    )}
                     <p className="text-xs text-muted-foreground">With a webhook, the agent is told about new messages in its rooms. Without one, it reads them when it checks in.</p>
                     <p className="text-xs text-muted-foreground">
                       When AgentRoom calls the agent's webhook, the JSON includes <code>mcp_endpoint</code> when AgentRoom has an External access URL, either saved in the app or set as <code>PUBLIC_URL</code>. That is the MCP address to reply to. If{" "}
@@ -903,7 +978,7 @@ export function AgentDialog({
                     </p>
                   </>
                 )}
-                {agent && access && museSetup(muse.isMuse).activation && (
+                {agent && access && incomingKind === "muse" && (
                   <MuseActivation
                     agentName={name}
                     scope={{ kind: "agent" }}
@@ -920,7 +995,7 @@ export function AgentDialog({
                     access={access}
                     onToken={setFreshToken}
                     hideWebhook={!showWebhook}
-                    hideRegenerate={muse.isMuse}
+                    hideRegenerate={incomingKind === "muse"}
                   />
                 )}
               </>
@@ -928,10 +1003,75 @@ export function AgentDialog({
           </div>
         )}
 
+        {step === "ts-install" && <IncomingAccessStep screen="install" mode={accessMode} onModeChange={setAccessMode} />}
+        {step === "ts-serve" && <IncomingAccessStep screen="serve" mode={accessMode} onModeChange={setAccessMode} />}
+        {step === "connect" && createdId && (
+          <ConnectAgentStep
+            agentId={createdId}
+            agentName={name}
+            isMuse={incomingKind === "muse"}
+            kind={incomingKind === "other" ? "custom" : "grokbot"}
+            token={freshToken}
+            hook={hook}
+            onHookChange={setHook}
+            savedHook={hookSaved}
+            onHookSaved={(next) => setHookSaved(next)}
+            clearSecret={clearSecret}
+            onClearSecretChange={setClearSecret}
+            details={{ name, role, avatar, accentColor: accent, isMuse: incomingKind === "muse", museEmail: incomingKind === "muse" ? muse.email.trim() || null : null, incomingKind }}
+            saveBeforeDoneRef={saveBeforeDoneRef}
+          />
+        )}
+
         {step === "type" ? (
           <DialogFooter>
-            <Button className="gap-1.5" onClick={() => setStep(tab === "openai" ? "provider" : isLocal ? "connection" : "config")}>
+            <Button className="gap-1.5" onClick={() => setStep(tab === "openai" ? "provider" : isLocal ? "connection" : isExternal ? "ts-install" : "config")}>
               Continue <ArrowRight className="size-4" />
+            </Button>
+          </DialogFooter>
+        ) : step === "ts-install" ? (
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button variant="ghost" className="gap-1.5" onClick={() => setStep("type")}>
+              <ArrowLeft className="size-4" /> Back
+            </Button>
+            <Button className="gap-1.5" onClick={() => setStep("ts-serve")}>
+              Continue <ArrowRight className="size-4" />
+            </Button>
+          </DialogFooter>
+        ) : step === "ts-serve" ? (
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button variant="ghost" className="gap-1.5" onClick={() => setStep("ts-install")}>
+              <ArrowLeft className="size-4" /> Back
+            </Button>
+            <div className="flex items-center gap-3">
+              {!addressReady && (
+                <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => setStep("config")}>
+                  Skip for now
+                </button>
+              )}
+              <Button className="gap-1.5" disabled={!addressReady} onClick={() => setStep("config")}>
+                Continue <ArrowRight className="size-4" />
+              </Button>
+            </div>
+          </DialogFooter>
+        ) : step === "connect" ? (
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button variant="ghost" className="gap-1.5" onClick={() => setStep("config")}>
+              <ArrowLeft className="size-4" /> Back
+            </Button>
+            <Button
+              disabled={finishing}
+              onClick={async () => {
+                setFinishing(true);
+                const ok = saveBeforeDoneRef.current ? await saveBeforeDoneRef.current() : true;
+                setFinishing(false);
+                if (ok) {
+                  toast.success(`${name} saved`);
+                  onOpenChange(false);
+                }
+              }}
+            >
+              {finishing ? "Saving…" : "Done"}
             </Button>
           </DialogFooter>
         ) : step === "provider" || step === "connection" ? (
@@ -965,7 +1105,7 @@ export function AgentDialog({
               )
             )}
           </DialogFooter>
-        ) : freshToken ? (
+        ) : freshToken && agent ? (
           <DialogFooter>
             <Button onClick={() => onOpenChange(false)}>Done</Button>
           </DialogFooter>
@@ -973,7 +1113,7 @@ export function AgentDialog({
           <DialogFooter className="gap-2 sm:justify-between">
             <div className="flex gap-2">
               {(!agent || tab === "openai" || isLocal) && (
-                <Button variant="ghost" className="gap-1.5" onClick={() => setStep(tab === "openai" || isLocal ? "connection" : "type")}>
+                <Button variant="ghost" className="gap-1.5" onClick={() => setStep(tab === "openai" || isLocal ? "connection" : isExternal && !agent ? "ts-serve" : "type")}>
                   <ArrowLeft className="size-4" /> {agent ? "Connection" : "Back"}
                 </Button>
               )}
@@ -1001,7 +1141,7 @@ export function AgentDialog({
               )}
             </div>
             <Button disabled={!valid || mutation.isPending} onClick={() => mutation.mutate()}>
-              {mutation.isPending ? "Saving…" : isMcp && !agent ? "Save & connect" : isExternal && !agent ? "Save & create token" : "Save"}
+              {mutation.isPending ? "Saving…" : isMcp && !agent ? "Save & connect" : isExternal && !agent ? (createdId ? "Save & continue" : "Save & create token") : "Save"}
             </Button>
           </DialogFooter>
         )}

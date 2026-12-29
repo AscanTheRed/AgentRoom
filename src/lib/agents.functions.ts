@@ -27,6 +27,7 @@ const saveSchema = z.object({
   webhookSecret: z.string().max(500).nullable().optional(),
   webhookTrigger: z.enum(["all", "mention"]).optional(),
   isMuse: z.boolean().optional(),
+  incomingKind: z.enum(["grokbot", "muse", "other"]).optional(),
   museEmail: z
     .string()
     .trim()

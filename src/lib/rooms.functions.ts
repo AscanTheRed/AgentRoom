@@ -305,7 +305,7 @@ export const createRoomToken = createServerFn({ method: "POST" })
         webhookSecret: webhookSecret.optional(),
         webhookTrigger: webhookTrigger.optional(),
         avatar: avatar.optional(),
-        isMuse: z.boolean().optional(),
+        isMuse: z.boolean().optional(), incomingKind: z.enum(["grokbot", "muse", "other"]).optional(),
         museEmail: museEmail.optional(),
       })
       .parse(d),
@@ -316,7 +316,7 @@ export const updateRoomTokenWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
     z
-      .object({ tokenId: id, webhookUrl, webhookSecret: webhookSecret.optional(), webhookTrigger, avatar: avatar.optional(), isMuse: z.boolean().optional(), museEmail: museEmail.optional() })
+      .object({ tokenId: id, webhookUrl, webhookSecret: webhookSecret.optional(), webhookTrigger, avatar: avatar.optional(), isMuse: z.boolean().optional(), incomingKind: z.enum(["grokbot", "muse", "other"]).optional(), museEmail: museEmail.optional() })
       .parse(d),
   )
   .handler(({ data, context }) =>
@@ -327,6 +327,7 @@ export const updateRoomTokenWebhook = createServerFn({ method: "POST" })
       avatar: data.avatar,
       isMuse: data.isMuse,
       museEmail: data.museEmail,
+      incomingKind: data.incomingKind,
     }),
   );
 
