@@ -110,7 +110,10 @@ export function ConnectAgentStep({
     onClearSecretChange(false);
     onHookChange({ ...hook, secret: "" });
     onHookSaved({ url: hook.url.trim(), secret: "", trigger: hook.trigger });
-    await queryClient.invalidateQueries({ queryKey: ["agent-access", agentId] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["agent-access", agentId] }),
+      queryClient.invalidateQueries({ queryKey: ["agents"] }),
+    ]);
   };
 
   const saveMutation = useMutation({
@@ -305,6 +308,7 @@ export function ConnectAgentStep({
           <strong className="text-foreground">Done</strong>.
         </p>
         <WebhookFields
+          grokBot={kind !== "custom"}
           idPrefix="connect-hook"
           value={hook}
           onChange={onHookChange}

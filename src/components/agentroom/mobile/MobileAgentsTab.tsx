@@ -1,3 +1,4 @@
+import { agentDisplayStatus } from "@/lib/grokbot-status";
 // The Agents tab on phones (below 768px): saved agents grouped by how they connect, each group folding away.
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
@@ -61,7 +62,7 @@ function Group({ label, groupKey, agents }: { label: string; groupKey: string; a
                   {agent.role && <RoleBadge role={agent.role} />}
                 </span>
                 <span className="mt-0.5 block">
-                  <StatusBadge status={agent.status} />
+                  <StatusBadge status={agentDisplayStatus(agent)} />
                 </span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

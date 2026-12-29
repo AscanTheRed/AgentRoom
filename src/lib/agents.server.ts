@@ -10,6 +10,7 @@ import { oauthCallbackUrl } from "./permissions";
 import { sameBaseUrl, SAVED_KEY_OTHER_ADDRESS } from "./provider-presets";
 import { encryptJson } from "./crypto.server";
 import { cleanWebhookUrl, newAccessToken } from "./tokens.server";
+import type { GrokBotWebhookState } from "./grokbot-status";
 import { normalizeWebhookSecret, type WebhookTrigger } from "./turns";
 import { assertPublicHttpsUrl } from "./url-safety";
 import { sendTestWebhook } from "./webhooks.server";
@@ -246,6 +247,32 @@ export async function getExternalAgentAccess(userId: string, agentId: string) {
     incoming_kind: data?.is_muse ? "muse" : data?.incoming_kind === "grokbot" ? "grokbot" : "other",
     muse_email: data?.muse_email ?? null,
   };
+}
+
+/** Webhook readiness of the owner's Grok Bot agents. Only booleans leave the server. */
+export async function listGrokBotWebhookStates(userId: string): Promise<Array<GrokBotWebhookState & { agent_id: string }>> {
+  const { data: owned, error: ownedError } = await supabaseAdmin
+    .from("agents")
+    .select("id")
+    .eq("owner_id", userId)
+    .eq("connector", "external");
+  if (ownedError) throw new Error("Could not load agent webhook status.");
+  const ids = (owned ?? []).map((a) => a.id);
+  if (ids.length === 0) return [];
+  const { data, error } = await supabaseAdmin
+    .from("agent_mcp_tokens")
+    .select("agent_id, incoming_kind, is_muse, webhook_url, webhook_secret_enc, token_revoked_at")
+    .in("agent_id", ids)
+    .eq("incoming_kind", "grokbot");
+  if (error) throw new Error("Could not load agent webhook status.");
+  return (data ?? [])
+    .filter((t) => t.incoming_kind === "grokbot" && !t.is_muse)
+    .map((t) => ({
+      agent_id: t.agent_id,
+      has_webhook: Boolean(t.webhook_url && t.webhook_url.trim()),
+      has_secret: Boolean(t.webhook_secret_enc),
+      token_revoked: t.token_revoked_at !== null,
+    }));
 }
 
 /** Replaces the agent's token: the old one stops working at once. Webhook settings are kept. */

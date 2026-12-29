@@ -1,3 +1,4 @@
+import { agentDisplayStatus } from "@/lib/grokbot-status";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -184,7 +185,7 @@ function Home() {
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-2">
                         <span className={`${badge} border-border text-muted-foreground`}>{connectorLabel(agent.connector, agent.local_runner)}</span>
-                        <StatusBadge status={agent.status} />
+                        <StatusBadge status={agentDisplayStatus(agent)} />
                       </p>
                     </div>
                     <Button variant="ghost" size="sm" className="gap-1.5" aria-label={`Edit ${agent.name}`} onClick={() => shell.openAgentDialog({ agent })}>

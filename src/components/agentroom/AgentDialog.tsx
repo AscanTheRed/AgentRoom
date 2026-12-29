@@ -59,6 +59,8 @@ import { DeleteAgentDialog } from "./DeleteAgentDialog";
 import { AvatarPicker, ParticipantAvatar } from "./Avatar";
 import { StatusBadge } from "./bits";
 import { ExternalAgentAccess, RegenerateExternalAgentToken, TokenReveal } from "./ExternalAgentAccess";
+import { agentDisplayStatus, grokBotDisplayStatus } from "@/lib/grokbot-status";
+import type { AgentWithWebhookState } from "@/lib/queries";
 import { ConnectAgentStep } from "./ConnectAgentStep";
 import { HelpTip } from "./HelpTip";
 import { LocalLlmConnection } from "./LocalLlmConnection";
@@ -553,7 +555,7 @@ export function AgentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             {agent ? `Edit ${agent.name}` : step === "type" ? "Add agent" : `Add agent · ${type?.title ?? ""}`}
-            {agent && <StatusBadge status={access ? (access.token_revoked ? "needs_auth" : "connected") : agent.status} />}
+            {agent && <StatusBadge status={agent.status !== "connected" ? agent.status : access ? grokBotDisplayStatus("connected", access.token_revoked || access.incoming_kind === "grokbot" ? { has_webhook: Boolean(access.webhook_url?.trim()), has_secret: access.has_webhook_secret, token_revoked: access.token_revoked } : null) : agentDisplayStatus(agent as AgentWithWebhookState)} />}
           </DialogTitle>
           <DialogDescription>
             {agent?.status_detail && agent.status !== "connected"
@@ -959,6 +961,7 @@ export function AgentDialog({
                       </HelpTip>
                     </div>
                     <WebhookFields
+                      grokBot={incomingKind === "grokbot"}
                       idPrefix="agent-hook"
                       value={hook}
                       onChange={setHook}

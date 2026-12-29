@@ -58,7 +58,8 @@ import {
   updateRoomTokenWebhook,
 } from "@/lib/rooms.functions";
 import { AvatarPicker, OwnerOnlyHint, ParticipantAvatar } from "./Avatar";
-import { RoleBadge } from "./bits";
+import { RoleBadge, StatusBadge } from "./bits";
+import { grokBotDisplayStatus } from "@/lib/grokbot-status";
 import { HelpTip, Hint } from "./HelpTip";
 import { EMPTY_MUSE, MuseActivation, MuseFields, museFormValid, type MuseForm } from "./MuseFields";
 import { IncomingKindChoice, type IncomingKind } from "./IncomingKindChoice";
@@ -84,8 +85,10 @@ export function WebhookFields({
   secretSet = false,
   clearSecret = false,
   onClearSecretChange,
+  grokBot = false,
 }: {
   idPrefix: string;
+  grokBot?: boolean;
   value: WebhookForm;
   onChange: (next: WebhookForm) => void;
   secretSet?: boolean;
@@ -103,7 +106,7 @@ export function WebhookFields({
           maxLength={2000}
           value={value.url}
           onChange={(e) => onChange({ ...value, url: e.target.value })}
-          placeholder="https://example.com/agentroom-hook (optional)"
+          placeholder={grokBot ? "https://example.com/agentroom-hook" : "https://example.com/agentroom-hook (optional)"}
         />
       </div>
       <div className="space-y-2">
@@ -126,7 +129,9 @@ export function WebhookFields({
           placeholder={
             secretSet
               ? "Leave blank to keep the current secret"
-              : "Sent as a Bearer token (optional)"
+              : grokBot
+                ? "Sent as a Bearer token"
+                : "Sent as a Bearer token (optional)"
           }
         />
         {secretSet && onClearSecretChange && (
@@ -237,6 +242,7 @@ function WebhookEditor({
       />
       {setup.webhook && (
         <WebhookFields
+          grokBot={kind === "grokbot"}
           idPrefix={`hook-${token.id}`}
           value={form}
           onChange={setForm}
@@ -681,7 +687,7 @@ function ExternalTab({ roomId, roomName }: { roomId: string; roomName: string })
               ? "Grok Bot needs a webhook so AgentRoom can wake it when a message is posted. You can add it now or later by editing the agent."
               : "Optional: have AgentRoom call this agent's webhook when a message is posted, so it doesn't have to keep checking the room."}
           </p>
-          <WebhookFields idPrefix="ext-hook" value={hook} onChange={setHook} />
+          <WebhookFields idPrefix="ext-hook" value={hook} onChange={setHook} grokBot={incomingKind === "grokbot"} />
         </div>
       )}
 
@@ -757,6 +763,15 @@ function ExternalTab({ roomId, roomName }: { roomId: string; roomName: string })
                         ? `last used ${new Date(t.lastUsedAt).toLocaleString()}`
                         : "never used"}
                   </p>
+                  {!t.revoked && !t.isMuse && t.incomingKind === "grokbot" && (!t.webhookUrl || !t.has_webhook_secret) && (
+                    <StatusBadge
+                      status={grokBotDisplayStatus("connected", {
+                        has_webhook: Boolean(t.webhookUrl),
+                        has_secret: t.has_webhook_secret,
+                        token_revoked: t.revoked,
+                      })}
+                    />
+                  )}
                   {t.webhookUrl && (
                     <p className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-muted-foreground">
                       <span className="truncate">

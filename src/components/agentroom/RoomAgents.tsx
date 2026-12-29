@@ -1,3 +1,4 @@
+import { agentDisplayStatus } from "@/lib/grokbot-status";
 import { useId, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -31,7 +32,7 @@ function RoomAgentRow({ member, agent }: { member: Member; agent: Agent | undefi
         <span className="truncate text-sm">{member.display_name}</span>
         <RoleBadge role={member.role} />
       </span>
-      {agent && <StatusBadge status={agent.status} />}
+      {agent && <StatusBadge status={agentDisplayStatus(agent)} />}
     </>
   );
   return (
@@ -59,7 +60,7 @@ function RoomAgentRow({ member, agent }: { member: Member; agent: Agent | undefi
           <GripVertical className="size-3.5" />
         </button>
         {agent ? (
-          <button onClick={() => shell.openAgentDialog({ agent })} title={`Edit ${agent.name}`} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-left">
+          <button onClick={() => shell.openAgentDialog({ agent })} title={`Edit ${agent.name}`} className={agentDisplayStatus(agent).startsWith("missing_") ? "grid w-full grid-cols-[minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 text-left [&>span:last-child]:pl-8" : "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-left"}>
             {identity}
           </button>
         ) : (

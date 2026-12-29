@@ -52,6 +52,10 @@ export const startAgentOAuth = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ agentId: id, origin: z.string().url().max(300) }).parse(d))
   .handler(({ data, context }) => agents.startAgentOAuth(context.userId, data.agentId, data.origin));
 
+export const getGrokBotWebhookStates = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(({ context }) => agents.listGrokBotWebhookStates(context.userId));
+
 export const getExternalAgentAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ agentId: id }).parse(d))

@@ -1,3 +1,4 @@
+import { agentDisplayStatus } from "@/lib/grokbot-status";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -277,13 +278,13 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           {!activeRoomId && agents.length === 0 && <p className="px-2 py-2 text-sm text-muted-foreground">No agents yet.</p>}
           {(activeRoomId ? [] : agents).map((agent) => (
             <div key={agent.id} className="rounded-md px-2 py-1.5 hover:bg-sidebar-accent">
-              <button onClick={() => shell.openAgentDialog({ agent })} title={`Edit ${agent.name}`} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-left">
+              <button onClick={() => shell.openAgentDialog({ agent })} title={`Edit ${agent.name}`} className={agentDisplayStatus(agent).startsWith("missing_") ? "grid w-full grid-cols-[minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 text-left [&>span:last-child]:pl-8" : "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-left"}>
                 <span className="flex min-w-0 items-center gap-2">
                   <ParticipantAvatar value={agent.avatar_url} name={agent.name} role={agent.role} className="size-6 text-[10px]" />
                   <span className="truncate text-sm">{agent.name}</span>
                   <RoleBadge role={agent.role} />
                 </span>
-                <StatusBadge status={agent.status} />
+                <StatusBadge status={agentDisplayStatus(agent)} />
               </button>
               {agent.connector === "mcp_remote" && agent.status !== "connected" && (
                 <button onClick={() => shell.connectAgent(agent.id)} className="mt-1 inline-flex items-center rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning transition-colors hover:bg-warning/20">

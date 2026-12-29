@@ -4,6 +4,7 @@ import { notFound } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { isRunStale } from "./turns";
+import type { GrokBotWebhookState } from "./grokbot-status";
 
 function fail(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
@@ -91,13 +92,27 @@ export const roomsQuery = () =>
     },
   });
 
+export type AgentWithWebhookState = Tables<"agents"> & { grokbot_webhook?: GrokBotWebhookState | null | undefined };
+
 export const agentsQuery = () =>
   queryOptions({
     queryKey: ["agents"],
-    queryFn: async (): Promise<Tables<"agents">[]> => {
+    queryFn: async (): Promise<AgentWithWebhookState[]> => {
       const { data, error } = await supabase.from("agents").select("*").order("created_at", { ascending: true });
       fail(error);
-      return (data ?? []) as Tables<"agents">[];
+      const list = (data ?? []) as Tables<"agents">[];
+      if (!list.some((a) => a.connector === "external")) return list;
+      const { getGrokBotWebhookStates } = await import("./agents.functions");
+      const states = await getGrokBotWebhookStates();
+      const byId = new Map(states.map((s) => [s.agent_id, {
+        has_webhook: s.has_webhook,
+        has_secret: s.has_secret,
+        token_revoked: s.token_revoked,
+      }]));
+      return list.map((a) => {
+        const state = byId.get(a.id);
+        return state ? { ...a, grokbot_webhook: state } : a;
+      });
     },
   });
 

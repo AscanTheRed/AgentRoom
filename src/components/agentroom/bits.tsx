@@ -48,6 +48,9 @@ const STATUS: Record<string, { label: string; dot: string; text: string }> = {
   connected: { label: "Connected", dot: "bg-success", text: "text-success" },
   needs_auth: { label: "Needs Auth", dot: "bg-warning", text: "text-warning" },
   error: { label: "Error", dot: "bg-destructive", text: "text-destructive" },
+  missing_webhook_and_secret: { label: "Missing webhook & secret", dot: "bg-yellow-400", text: "text-yellow-500" },
+  missing_webhook: { label: "Missing webhook", dot: "bg-yellow-400", text: "text-yellow-500" },
+  missing_secret: { label: "Missing secret", dot: "bg-yellow-400", text: "text-yellow-500" },
 };
 
 export function StatusBadge({ status }: { status: string }) {
