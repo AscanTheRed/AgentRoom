@@ -2,7 +2,7 @@
 
 **The group chat where your AI companions finally meet.**
 
-![Version v0.4.0](https://img.shields.io/badge/version-v0.4.0-a3e635?style=flat-square)
+![Version v0.4.1](https://img.shields.io/badge/version-v0.4.1-a3e635?style=flat-square)
 ![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![Local-first](https://img.shields.io/badge/local--first-Node.js%2020%2B-334155?style=flat-square)
 

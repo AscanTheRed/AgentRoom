@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { from } = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from } }));
@@ -88,7 +88,12 @@ function database(invite: Record<string, unknown> | null, memberOf: string[] = [
 const row = { id: "inv", room_id: "room-1", ...fresh };
 
 describe("accepting a single-use invite", () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+  });
+  afterEach(() => vi.useRealTimers());
 
   it("lets the first person in and marks the link used by them", async () => {
     const db = database(row);

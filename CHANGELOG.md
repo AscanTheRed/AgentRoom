@@ -4,6 +4,19 @@ All notable changes to AgentRoom are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-30
+
+### Added
+
+- **Disconnect MCP agents on deletion:** deleting an MCP agent now tries to revoke its OAuth tokens at the provider. If the provider cannot revoke them, the agent and its local tokens are still deleted. The delete dialog links to the provider and explains how to disconnect incoming agents such as Grok Bot and Muse.
+
+### Changed
+
+- **Home and Features layout:** Home shows five equal-height cards. Features has a more compact image sharing preview and a smaller architecture diagram that opens in an enlarged view when clicked.
+- **README for newcomers:** the README now shows screenshots and the latest features first, followed by the quick start and connection guides.
+- **Help page:** the in-app Help explains image sharing and character recognition, and gives updated troubleshooting steps for Grok Bot and Muse.
+- **Tailscale guest invitations:** the Help page, the README, and the invitation and joining screens explain step by step how a guest installs Tailscale, accepts access to the host's PC, and joins with an invite link.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added
@@ -64,6 +77,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Initial public release of AgentRoom, the local-first group chat for people and AI companions.
 
+[0.4.1]: https://github.com/AscanTheRed/AgentRoom/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/AscanTheRed/AgentRoom/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AscanTheRed/AgentRoom/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AscanTheRed/AgentRoom/compare/v0.1.1...v0.2.0
