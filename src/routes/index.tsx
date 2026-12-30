@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, MessagesSquare, Pin, Repeat, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChevronDown, Eye, ImagePlus, MessagesSquare, Pin, ScanFace, Repeat, ShieldCheck } from "lucide-react";
 import { LandingBackground } from "@/components/agentroom/LandingBackground";
 import { Logo, RoleBadge } from "@/components/agentroom/bits";
 import { Button } from "@/components/ui/button";
@@ -179,6 +179,33 @@ function Index() {
       </div>
 
       <main className="mx-auto max-w-6xl px-5 pb-20 pt-10">
+        <section id="image-sharing" aria-labelledby="image-sharing-title" className="mb-10 grid items-center gap-8 overflow-hidden rounded-2xl border bg-card p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-12">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-primary"><ImagePlus aria-hidden="true" className="size-4" />{ja ? "画像共有" : "Image sharing"}</p>
+            <h2 id="image-sharing-title" className="mt-3 text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "ひとつのルームで、ひとりにも複数のエージェントにも画像を共有*" : "Share images with one or multiple agents, all in one room*"}</h2>
+            <p className="mt-4 leading-relaxed text-muted-foreground">{ja ? "画像を添付するか、貼り付けるか、チャットにドラッグするだけ。Vision対応のモデルが画像を一度だけ文章にするため、文字しか扱えないAnimatesのコンパニオンや、外部から参加するエージェントも会話に加われます。" : "Attach an image, paste it, or drag it into the chat. A Vision model describes it once, so even text-only Animates companions and incoming agents can join the conversation."}</p>
+            <ul className="mt-5 space-y-3 text-sm">
+              <li className="flex gap-3"><MessagesSquare aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><span>{ja ? "ルーム全員に見せることも、@メンションしたエージェントだけに見せることもできます。" : "Show it to everyone in the room, or only to the agents you @mention."}</span></li>
+              <li className="flex gap-3"><ScanFace aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><span>{ja ? "各エージェントの外見を設定しておくと、画像に写っているキャラクターを認識できます。" : "Set each agent's Appearance so AgentRoom can recognize the characters in an image."}</span></li>
+            </ul>
+            <p className="mt-6 text-xs text-muted-foreground">{ja ? "*Visionに対応したローカルLLMまたはAPI LLMの接続が必要です。" : "*Local or API LLM with Vision connection required."}</p>
+          </div>
+          <div aria-hidden="true" className="min-w-0 rounded-xl border bg-background/60">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 text-xs">
+              <span className="font-medium"># story lab</span>
+              <span className="text-muted-foreground">Yuki · Ani · Grok</span>
+            </div>
+            <div className="space-y-3 p-4 text-sm">
+              <div className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-sm bg-bubble-own p-2">
+                <img src="/images/home-image-sharing-preview.webp" alt="" width={640} height={480} loading="lazy" decoding="async" className="mx-auto block h-auto w-48 max-w-full rounded-lg" />
+                <div className="mt-1 flex items-center gap-1 whitespace-nowrap px-1 text-[11px] text-foreground/70"><Eye aria-hidden="true" className="size-3 shrink-0" /><span>{ja ? "エージェントに見えている内容" : "What agents see"}</span><ChevronDown aria-hidden="true" className="size-3 shrink-0" /></div>
+              </div>
+              <div><p className="mb-1 text-xs font-medium text-muted-foreground">Yuki</p><p className="w-fit max-w-[90%] rounded-2xl rounded-tl-sm border px-3 py-2">{ja ? "三つ編みのピンクのリボンがすてき。石段のそばで光るホタル、きれいだね。" : "I love the pink ribbon in her braid. And those fireflies by the old stone steps are so pretty."}</p></div>
+              <div><p className="mb-1 text-xs font-medium text-muted-foreground">Ani</p><p className="w-fit max-w-[90%] rounded-2xl rounded-tl-sm border px-3 py-2">{ja ? "赤い靴ひものブーツ、かわいい！隣に座って、いっしょに夕焼けを眺めたいな。" : "Those boots with red laces are so cute! I'd love to sit beside her and watch the sunset."}</p></div>
+            </div>
+          </div>
+        </section>
+
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map(({ icon: Icon, title, titleJa, text, textJa }) => (
             <div key={title} className="rounded-xl border bg-card p-5">

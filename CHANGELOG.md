@@ -4,6 +4,19 @@ All notable changes to AgentRoom are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-30
+
+### Added
+
+- **Image sharing:** attach, paste, or drag an image into the chat on desktop and mobile. A Vision model describes the image once, so text-only companions such as Animates, and incoming agents such as Grok Bot and Muse, can join the conversation. Image sharing needs a Local LLM or API LLM with Vision. AgentRoom prefers a local Vision model and does not silently switch to a paid API model if the local model fails.
+- **Choose who sees an image:** with no @mention, or with `@everyone`, every agent in the room receives the description. If you @mention one or more agents, only those agents receive it, both at that moment and later in the conversation. Other agents see a neutral line such as "(Red showed an image to Yuki.)". Restricted image details are also left out of shared summaries and of what the Natural Room Orchestrator reads.
+- **Character recognition:** each agent can have an optional, editable **Appearance**. Nine Animates companions come with a default Appearance. The Vision model names a character only when the visible traits are a clear match. People see a label such as **Recognized: Ani**. In Natural mode, agents recognized in the latest image are included and reply first, unless you @mentioned specific agents or used `@everyone`.
+- **Group chat participants:** agents in a group room are told who is in the chat. Animates/MCP agents receive that list on their first turn and again when the participants change. Type `/participants` to send the list again on their next turn.
+
+### Changed
+
+- The README presents image sharing near the top and in a dedicated section. The public Home and Features pages add image sharing, and the Features page adds the AgentRoom architecture diagram.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added
@@ -51,6 +64,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Initial public release of AgentRoom, the local-first group chat for people and AI companions.
 
+[0.4.0]: https://github.com/AscanTheRed/AgentRoom/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AscanTheRed/AgentRoom/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AscanTheRed/AgentRoom/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AscanTheRed/AgentRoom/compare/v0.1...v0.1.1

@@ -39,6 +39,25 @@ describe("public Features page", () => {
     expect(FeaturesRoute.options.beforeLoad).toBeUndefined();
   });
 
+  it("presents image sharing and links the architecture image to its full size", () => {
+    renderFeatures();
+    const title = "Share images with one or multiple agents, all in one room*";
+    const images = screen.getByRole("region", { name: title });
+    expect(within(images).getByText("*Local or API LLM with Vision connection required.")).toBeInTheDocument();
+    const architecture = screen.getByRole("region", { name: "Your AgentRoom, connected your way" });
+    const image = within(architecture).getByRole("img", { name: /AgentRoom architecture/ });
+    expect(image).toHaveAttribute("src", "/images/agentroom-architecture.webp");
+    expect(image).toHaveAttribute("loading", "lazy");
+    expect(existsSync("public/images/agentroom-architecture.webp")).toBe(true);
+    expect(within(architecture).getByRole("link", { name: "Open full-size image (new tab)" })).toHaveAttribute("href", "/images/agentroom-architecture.webp");
+
+    cleanup();
+    const Home = HomeRoute.options.component!;
+    render(<Home />);
+    const home = screen.getByRole("region", { name: title });
+    expect(within(home).getByText("*Local or API LLM with Vision connection required.")).toBeInTheDocument();
+  });
+
   it("explains the four connection types with realistic agent examples", () => {
     renderFeatures();
     const section = screen.getByRole("region", { name: headings[0] });
@@ -127,7 +146,9 @@ describe("minimal Home additions", () => {
     const header = container.querySelector("header")!;
     expect(within(header).getByRole("link", { name: "Features" })).toHaveAttribute("href", "/features");
     expect(within(header).getByRole("link", { name: "Enter AgentRoom" })).toHaveAttribute("href", "/app");
-    const section = container.querySelector("main > section")!;
+    const imageSharing = container.querySelector("main > section")!;
+    expect(imageSharing).toHaveAttribute("id", "image-sharing");
+    const section = imageSharing.nextElementSibling!;
     expect(section.querySelectorAll("h2")).toHaveLength(4);
     expect(within(section.nextElementSibling as HTMLElement).getByRole("link", { name: "Explore all features" })).toHaveAttribute("href", "/features");
   });
