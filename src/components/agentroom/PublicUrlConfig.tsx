@@ -246,16 +246,25 @@ export function PublicUrlConfig({
         </span>
       </p>
     ) : context === "invite" ? (
-      <p className="flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs leading-5 text-amber-200">
-        <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-400" />
-        <span>
-          To invite a guest with a <code className="font-mono">.ts.net</code> link, share only this PC in{" "}
-          <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener noreferrer" className="underline">
-            Tailscale admin
-          </a>{" "}
-          (<strong>Machines → Share...</strong>). Once your guest accepts with their own Tailscale account, send them the invite link. If they don't want to install Tailscale, use Cloudflare or a custom URL.
-        </span>
-      </p>
+      <div className="space-y-1.5 rounded-md border bg-background/40 p-3 text-xs leading-5 text-muted-foreground" data-testid="tailscale-invite-steps">
+        <p className="font-medium text-foreground">
+          Invite a guest with Tailscale (<code className="font-mono">.ts.net</code>)
+        </p>
+        <ol className="list-decimal space-y-1 pl-4">
+          <li>
+            Have your guest install <strong className="text-foreground">Tailscale</strong> with their own account.
+          </li>
+          <li>
+            Share only your PC with them in{" "}
+            <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener noreferrer" className="underline">
+              Tailscale
+            </a>{" "}
+            (<strong className="text-foreground">Machines → Share...</strong>).
+          </li>
+          <li>Once they accept, create and send them the invite link below.</li>
+        </ol>
+        <p>If your guest doesn't want to install Tailscale, use Cloudflare or a custom URL.</p>
+      </div>
     ) : null;
 
   // Compact collapsed row once Tailscale is configured.

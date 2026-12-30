@@ -124,6 +124,13 @@ function JoinViaInviteLink() {
         <p className="text-sm font-medium">Join via invite link</p>
         <p className="mt-1 text-xs text-muted-foreground">Paste the invite link someone shared with you. Each link works once and expires 7 days after it was made.</p>
       </div>
+      <div className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+        <p className="rounded-lg border border-border/60 bg-background/40 p-2.5">
+          If you received a Tailscale (<code className="font-mono text-foreground">.ts.net</code>) link, install <strong className="text-foreground">Tailscale</strong> with your own
+          account, accept the machine share from the room owner, and turn Tailscale on before continuing.
+        </p>
+        <p>Want to invite someone to your room instead? Open Room settings → Invite links.</p>
+      </div>
       <label htmlFor="mobile-invite-link" className="sr-only">
         Invite link
       </label>

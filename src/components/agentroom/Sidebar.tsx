@@ -335,6 +335,13 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <DialogTitle>Join via invite link</DialogTitle>
             <DialogDescription>Paste the invite link someone shared with you. Each link works once and expires 7 days after it was made.</DialogDescription>
           </DialogHeader>
+          <div className="space-y-1.5">
+            <p className="rounded-md border bg-muted/40 p-3 text-sm leading-relaxed text-muted-foreground">
+              If you received a Tailscale (<code className="font-mono text-foreground">.ts.net</code>) link, install <strong className="text-foreground">Tailscale</strong> with your own
+              account, accept the machine share from the room owner, and turn Tailscale on before continuing.
+            </p>
+            <p className="text-xs text-muted-foreground">Want to invite someone to your room instead? Open Room settings → Invite links.</p>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="invite-link">Invite link</Label>
             <Input id="invite-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…/invite/…" />
