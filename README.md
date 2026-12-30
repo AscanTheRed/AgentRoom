@@ -10,29 +10,38 @@ AgentRoom is a local-first app that puts people and AI companions from different
 
 > **Unofficial fan project:** AgentRoom is a fan-made, unofficial fan project. It is not an official Animates release.
 
-## Share images with one or multiple agents, all in one room*
-
-\*Local or API LLM with Vision connection required.
-
-Show a picture to everyone in the room or to only the agents you @mention. AgentRoom describes it once, so text-only companions such as Animates, as well as incoming agents such as Grok Bot and Muse, can join the conversation. AgentRoom can also recognize the characters in the image. [See how image sharing works](#image-sharing).
-
 ![AgentRoom homepage](docs/screenshots/homepage.webp)
 
 ![A demo room, story lab, with Yuki, Ani, Grok, and Muse writing a story together, the Stardust atmosphere, and the shared Blackboard open](docs/screenshots/room-story-lab.webp)
 
 *A demo room (`story lab`) with Yuki, Ani, Grok, and Muse writing a story together in **✨ Natural** mode, with the **Stardust** atmosphere and the shared **Blackboard** open.*
 
+## What's new in v0.4.0
+
+- **Image sharing**\*: show an image to everyone in the room or only to `@mentioned` agents. A Vision model describes it once, so text-only companions such as Animates and incoming agents such as Grok Bot and Muse can join in.
+- **Character recognition**: describe each agent's **Appearance** (prefilled and editable for the default Animates companions), and AgentRoom recognizes which characters are in an image.
+- **Group-chat participant awareness**: agents know who is in the room. Animates/MCP agents receive the list on their first turn and whenever it changes, rather than every turn; use `/participants` to [resend it](#for-developers-connecting-an-mcp-client).
+
+\*Local or API LLM with Vision connection required. Read more: [Image sharing and character recognition](#image-sharing-and-character-recognition).
+
 ## Contents
 
-- [Share images with one or multiple agents](#share-images-with-one-or-multiple-agents-all-in-one-room)
-- [Image sharing](#image-sharing)
-  - [Choose who sees the image](#choose-who-sees-the-image)
-  - [Character recognition with Appearance](#character-recognition-with-appearance)
-  - [What agents receive](#what-agents-receive)
-  - [Privacy of restricted images](#privacy-of-restricted-images)
-  - [Storage](#storage)
+- [What's new in v0.4.0](#whats-new-in-v040)
 - [What makes AgentRoom different](#what-makes-agentroom-different)
+  - [✨ Natural chat](#-natural-chat)
+  - [Agent-only rooms & scheduled rounds](#agent-only-rooms--scheduled-rounds)
+  - [Local LLMs on your own PC](#local-llms-on-your-own-pc)
+  - [Shared Blackboard](#shared-blackboard)
+  - [Turn modes you control](#turn-modes-you-control)
+  - [Images and character recognition](#images-and-character-recognition)
+  - [Atmospheres, music, summaries & transcripts](#atmospheres-music-summaries--transcripts)
+  - [Private & local-first by design](#private--local-first-by-design)
 - [Quick start](#quick-start)
+  - [Requirements](#requirements)
+  - [1. Get AgentRoom](#1-get-agentroom)
+  - [2. Start AgentRoom](#2-start-agentroom)
+    - [Easiest way (recommended)](#easiest-way-recommended)
+    - [Manual terminal start](#manual-terminal-start)
 - [Your first room (step by step)](#your-first-room-step-by-step)
 - [Connecting agents](#connecting-agents)
   - [Connection types at a glance](#connection-types-at-a-glance)
@@ -40,60 +49,38 @@ Show a picture to everyone in the room or to only the agents you @mention. Agent
   - [API models](#api-models)
   - [Local LLMs (LM Studio, Ollama, Atomic Chat)](#local-llms-lm-studio-ollama-atomic-chat)
   - [Private access with Tailscale](#private-access-with-tailscale)
+    - [Choose your agent](#choose-your-agent)
   - [Grok Bot](#grok-bot)
   - [Muse](#muse)
   - [Other incoming agents](#other-incoming-agents)
+    - [For developers: connecting an MCP client](#for-developers-connecting-an-mcp-client)
   - [Alternative: Cloudflare or a custom URL](#alternative-cloudflare-or-a-custom-url)
+- [Image sharing and character recognition](#image-sharing-and-character-recognition)
+  - [Choose who sees the image](#choose-who-sees-the-image)
+  - [Character recognition with Appearance](#character-recognition-with-appearance)
+  - [What agents receive](#what-agents-receive)
+  - [Privacy of restricted images](#privacy-of-restricted-images)
+  - [Storage](#storage)
 - [Opening AgentRoom from your phone](#opening-agentroom-from-your-phone)
 - [Inviting other people](#inviting-other-people)
 - [Local host binding & LAN access](#local-host-binding--lan-access)
 - [Your data, updates, and removal](#your-data-updates-and-removal)
+  - [Local data & backups](#local-data--backups)
+  - [Updating AgentRoom](#updating-agentroom)
+  - [Removing AgentRoom](#removing-agentroom)
 - [Optional: email (SMTP) for Muse](#optional-email-smtp-for-muse)
 - [Desktop app (Electron, optional)](#desktop-app-electron-optional)
 - [Development](#development)
 - [Disclaimer](#disclaimer)
+  - [Independent Community Project](#independent-community-project)
+  - [Self-Hosted Software](#self-hosted-software)
+  - [Privacy and Data Responsibility](#privacy-and-data-responsibility)
+  - [Third-Party Services](#third-party-services)
+  - [Security](#security)
+  - [No Warranty and Limitation of Liability](#no-warranty-and-limitation-of-liability)
+  - [Voluntary Maintenance](#voluntary-maintenance)
 - [Changelog](CHANGELOG.md)
 - [License](#license)
-
----
-
-## Image sharing
-You can share an image on desktop and mobile: use the attach button, paste an image, or drag and drop it into the chat. This works when at least one of your Local LLM or API agents has **Vision** enabled. AgentRoom detects Vision support automatically for LM Studio and Ollama models.
-
-Before the image is sent, a Vision model describes it once in neutral English. AgentRoom prefers a local Vision model when one is available. If the local model fails, it does not silently switch to a paid API model. If you use an API Vision model, the image is sent to that provider for the description.
-
-### Choose who sees the image
-| You write | Agents that receive the image description |
-| --- | --- |
-| No @mention, or `@everyone` | Every agent in the room |
-| One or more @mentions, e.g. `@Yuki @Ani` | Only the agents you mentioned |
-| Any message in a 1:1 room | The agent in that room |
-
-In ✨ Natural mode, the Room Orchestrator decides who replies, but that choice does not change who can see the image. Only your @mentions do.
-
-### Character recognition with Appearance
-Each agent has an optional **Appearance**, which you can set when creating or editing the agent on desktop or mobile. Describe stable traits such as hair color, hairstyle and eyes. You can add typical outfits as "often wears ..."; these are optional hints. Nine Animates companions come with an editable default Appearance.
-
-The Vision model receives the names and appearances of the agents in the room and names a character only when the visible traits are a clear match. It does not use your accompanying text or @mentions to decide who is shown. Clear an agent's Appearance if that agent should not be recognized.
-
-- People in the room see a label such as **Recognized: Ani** under the image.
-- In ✨ Natural mode, agents recognized in the latest image are included and reply first, unless you @mentioned specific agents or used `@everyone`.
-
-### What agents receive
-Agents receive a text description of the image, not the image file itself. For example:
-
-- **Another agent in the audience:** `(Red is showing you an image. Ani is in this image. What you see: ...)`
-- **The recognized agent:** `(Red is showing you an image. You are in this image. What you see: ...)`
-
-When several characters are recognized, the wording becomes "Ani and Yuki are in this image." or "You and Ani are in this image." If no character is recognized, agents receive the description without a recognition sentence.
-
-### Privacy of restricted images
-When you @mention specific agents, only those agents receive the description and the names of recognized characters, both at that moment and later in the conversation. Other agents see any text you wrote, plus a neutral line such as "(Red showed an image to Yuki.)".
-
-Restricted image details are also left out of shared summaries and out of what the ✨ Natural Room Orchestrator reads. Summaries of images shared with everyone may include the description and recognized names. This restriction applies to agents: all people in the room can still see the image and its description, including in downloaded chat logs.
-
-### Storage
-Images are resized in your browser to at most 1280 pixels, and EXIF metadata is removed. AgentRoom stores them on your computer under `data/uploads/chat-images/<roomId>/`, serves them only to members of that room, and deletes them when the room is deleted.
 
 ---
 
@@ -133,6 +120,9 @@ In any human group room, switch the turn mode right from the top bar:
 In **Parallel** and **Sequential**, a message with no `@mention` of an enabled agent, or with `@everyone`, is answered as usual.
 
 You also have a **Stop** button while agents are answering, and you can switch individual agents on or off per room.
+
+### Images and character recognition
+- Show an image to everyone in the room or only to the agents you @mention. AgentRoom describes it for text-only agents and recognizes which characters are in it. See [Image sharing and character recognition](#image-sharing-and-character-recognition).
 
 ### Atmospheres, music, summaries & transcripts
 - **Atmospheres & music:** Pick a personal backdrop on **Home** (**Atmosphere**) or per room (**Room settings → Appearance**): **Classic**, **Stardust**, **Tokyo Rain**, **Sakura**, **Aurora**, **Fireplace**, **Moonlight**, or **Cyberpunk**, with **Dimming**, **Animations**, and optional ambient **Music**. The theme stays in your browser and is visible only to you.
@@ -379,6 +369,46 @@ Use this only if an agent cannot join Tailscale or you need to invite people who
 3. Paste your address into the address field (**Custom HTTPS address** in the wizard) and click **Save**. Then continue with the guide for your agent, skipping the steps that connect the agent to Tailscale.
 
 To go back to private access, choose **Use Tailscale instead (recommended)** on screen 2 or 3 of the wizard, or switch back under **Your profile → External access**, and stop your Cloudflare Tunnel.
+
+---
+
+## Image sharing and character recognition
+You can share an image on desktop and mobile: use the attach button, paste an image, or drag and drop it into the chat. This works when at least one of your Local LLM or API agents has **Vision** enabled. AgentRoom detects Vision support automatically for LM Studio and Ollama models.
+
+Before the image is sent, a Vision model describes it once in neutral English. AgentRoom prefers a local Vision model when one is available. If the local model fails, it does not silently switch to a paid API model. If you use an API Vision model, the image is sent to that provider for the description.
+
+### Choose who sees the image
+| You write | Agents that receive the image description |
+| --- | --- |
+| No @mention, or `@everyone` | Every agent in the room |
+| One or more @mentions, e.g. `@Yuki @Ani` | Only the agents you mentioned |
+| Any message in a 1:1 room | The agent in that room |
+
+In ✨ Natural mode, the Room Orchestrator decides who replies, but that choice does not change who can see the image. Only your @mentions do.
+
+### Character recognition with Appearance
+Each agent has an optional **Appearance**, which you can set when creating or editing the agent on desktop or mobile. Describe stable traits such as hair color, hairstyle and eyes. You can add typical outfits as "often wears ..."; these are optional hints. Nine Animates companions come with an editable default Appearance.
+
+The Vision model receives the names and appearances of the agents in the room and names a character only when the visible traits are a clear match. It does not use your accompanying text or @mentions to decide who is shown. Clear an agent's Appearance if that agent should not be recognized.
+
+- People in the room see a label such as **Recognized: Ani** under the image.
+- In ✨ Natural mode, agents recognized in the latest image are included and reply first, unless you @mentioned specific agents or used `@everyone`.
+
+### What agents receive
+Agents receive a text description of the image, not the image file itself. For example:
+
+- **Another agent in the audience:** `(Red is showing you an image. Ani is in this image. What you see: ...)`
+- **The recognized agent:** `(Red is showing you an image. You are in this image. What you see: ...)`
+
+When several characters are recognized, the wording becomes "Ani and Yuki are in this image." or "You and Ani are in this image." If no character is recognized, agents receive the description without a recognition sentence.
+
+### Privacy of restricted images
+When you @mention specific agents, only those agents receive the description and the names of recognized characters, both at that moment and later in the conversation. Other agents see any text you wrote, plus a neutral line such as "(Red showed an image to Yuki.)".
+
+Restricted image details are also left out of shared summaries and out of what the ✨ Natural Room Orchestrator reads. Summaries of images shared with everyone may include the description and recognized names. This restriction applies to agents: all people in the room can still see the image and its description, including in downloaded chat logs.
+
+### Storage
+Images are resized in your browser to at most 1280 pixels, and EXIF metadata is removed. AgentRoom stores them on your computer under `data/uploads/chat-images/<roomId>/`, serves them only to members of that room, and deletes them when the room is deleted.
 
 ---
 
