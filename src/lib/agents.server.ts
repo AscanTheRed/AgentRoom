@@ -5,7 +5,7 @@ import { loadSecrets, saveSecrets } from "./agent-secrets.server";
 import { normalizeAvatar } from "./avatars";
 import { appearanceToStore } from "./appearance";
 import { LOCAL_BROWSER, normalizeLoopbackUrl, type LocalRunnerId } from "./local-llm";
-import { startOAuth } from "./mcp-oauth.server";
+import { revokeAgentOAuth, startOAuth } from "./mcp-oauth.server";
 import { museSettings } from "./muse";
 import { oauthCallbackUrl } from "./permissions";
 import { sameBaseUrl, SAVED_KEY_OTHER_ADDRESS } from "./provider-presets";
@@ -360,9 +360,17 @@ export async function testExternalAgentWebhook(userId: string, agentId: string) 
 }
 
 export async function deleteAgent(userId: string, agentId: string) {
-  await ownedAgent(userId, agentId);
+  const agent = await ownedAgent(userId, agentId);
+  let mcpRevoked = false;
+  if (agent.connector === "mcp_remote" && agent.mcp_url) {
+    try {
+      mcpRevoked = (await revokeAgentOAuth(agent.id, agent.mcp_url)).revoked;
+    } catch {
+      // Remote revocation is best effort; always delete the local agent.
+    }
+  }
   await supabaseAdmin.from("agents").delete().eq("id", agentId);
-  return { ok: true };
+  return { ok: true, mcpRevoked };
 }
 
 /** This app's own hosts for the current request. The forwarded host counts only behind the local dev server. */

@@ -1239,6 +1239,7 @@ export function AgentDialog({
               {agent && (
                 <DeleteAgentDialog
                   agentId={agent.id}
+                  agent={agent}
                   onDeleted={() => onOpenChange(false)}
                   trigger={
                     <Button variant="ghost" className="text-destructive hover:text-destructive">

@@ -50,6 +50,7 @@ export function DeleteAgentPickerDialog({ agents, open, onOpenChange }: { agents
           </Button>
           <DeleteAgentDialog
             agentId={pick}
+            agent={selected}
             onDeleted={() => changeOpen(false)}
             trigger={
               <Button type="button" variant="destructive" disabled={!selected}>

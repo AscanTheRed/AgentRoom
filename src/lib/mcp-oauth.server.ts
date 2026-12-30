@@ -7,10 +7,12 @@ import { assertPublicHttpsUrl } from "./url-safety";
 
 type Json = Record<string, unknown>;
 
-async function getJson(url: string): Promise<Json | null> {
+async function getJson(url: string, signal?: AbortSignal): Promise<Json | null> {
   try {
     assertPublicHttpsUrl(url);
-    const res = await fetch(url, { headers: { Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(15_000) });
+    if (signal?.aborted) return null;
+    const timeout = AbortSignal.timeout(15_000);
+    const res = await fetch(url, { headers: { Accept: "application/json" }, redirect: "manual", signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
     if (!res.ok) {
       await res.body?.cancel().catch(() => undefined);
       return null;
@@ -33,13 +35,14 @@ interface Discovery {
   authorizationEndpoint: string;
   tokenEndpoint: string;
   registrationEndpoint: string | undefined;
+  revocationEndpoint?: string | undefined;
   scope: string | undefined;
 }
 
-async function discover(mcpUrl: URL): Promise<Discovery> {
+async function discover(mcpUrl: URL, signal?: AbortSignal): Promise<Discovery> {
   const path = mcpUrl.pathname.replace(/\/+$/, "");
-  let resource = path ? await getJson(`${mcpUrl.origin}/.well-known/oauth-protected-resource${path}`) : null;
-  resource ??= await getJson(`${mcpUrl.origin}/.well-known/oauth-protected-resource`);
+  let resource = path ? await getJson(`${mcpUrl.origin}/.well-known/oauth-protected-resource${path}`, signal) : null;
+  resource ??= await getJson(`${mcpUrl.origin}/.well-known/oauth-protected-resource`, signal);
   if (!resource) {
     // Fall back to the resource_metadata hint in the server's 401 challenge.
     try {
@@ -47,11 +50,11 @@ async function discover(mcpUrl: URL): Promise<Discovery> {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
-        redirect: "manual", signal: AbortSignal.timeout(15_000),
+        redirect: "manual", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
       });
       await probe.body?.cancel().catch(() => undefined);
       const hint = /resource_metadata="([^"]+)"/.exec(probe.headers.get("www-authenticate") ?? "")?.[1];
-      if (hint) resource = await getJson(hint);
+      if (hint) resource = await getJson(hint, signal);
     } catch {
       // keep going with the server's own origin
     }
@@ -59,13 +62,22 @@ async function discover(mcpUrl: URL): Promise<Discovery> {
   const issuer = new URL(strList(resource?.["authorization_servers"])[0] ?? mcpUrl.origin);
   const issuerPath = issuer.pathname.replace(/\/+$/, "");
   const meta =
-    (issuerPath ? await getJson(`${issuer.origin}/.well-known/oauth-authorization-server${issuerPath}`) : null) ??
-    (await getJson(`${issuer.origin}/.well-known/oauth-authorization-server`)) ??
-    (await getJson(`${issuer.origin}${issuerPath}/.well-known/openid-configuration`));
+    (issuerPath ? await getJson(`${issuer.origin}/.well-known/oauth-authorization-server${issuerPath}`, signal) : null) ??
+    (await getJson(`${issuer.origin}/.well-known/oauth-authorization-server`, signal)) ??
+    (await getJson(`${issuer.origin}${issuerPath}/.well-known/openid-configuration`, signal));
   const authorizationEndpoint = str(meta?.["authorization_endpoint"]);
   const tokenEndpoint = str(meta?.["token_endpoint"]);
   if (!authorizationEndpoint || !tokenEndpoint) {
     throw new Error("This MCP server does not publish sign-in details, so it cannot be connected automatically.");
+  }
+  let revocationEndpoint: string | undefined;
+  const advertisedRevocation = str(meta?.["revocation_endpoint"]);
+  if (advertisedRevocation) {
+    try {
+      revocationEndpoint = assertPublicHttpsUrl(advertisedRevocation, "Revocation endpoint").toString();
+    } catch {
+      // An unsafe optional revocation endpoint must never receive tokens; it does not prevent signing in.
+    }
   }
   const offered = strList(meta?.["scopes_supported"]);
   const scopes = new Set(strList(resource?.["scopes_supported"]));
@@ -74,6 +86,7 @@ async function discover(mcpUrl: URL): Promise<Discovery> {
     authorizationEndpoint: assertPublicHttpsUrl(authorizationEndpoint, "Authorization endpoint").toString(),
     tokenEndpoint: assertPublicHttpsUrl(tokenEndpoint, "Token endpoint").toString(),
     registrationEndpoint: str(meta?.["registration_endpoint"]),
+    revocationEndpoint,
     scope: scopes.size > 0 ? [...scopes].join(" ") : undefined,
   };
 }
@@ -235,4 +248,62 @@ export async function getAccessToken(agentId: string): Promise<string> {
   const next = applyTokens(oauth, json);
   await saveSecrets(agentId, { oauth: next }, null);
   return next.accessToken ?? "";
+}
+
+/** Best-effort RFC 7009 revocation before deleting an agent and its stored credentials. Never throws. */
+export async function revokeAgentOAuth(agentId: string, mcpUrl: string): Promise<{ attempted: boolean; revoked: boolean }> {
+  const controller = new AbortController();
+  const state = { attempted: false, revoked: false };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const run = async (): Promise<void> => {
+    let url: URL;
+    try {
+      url = assertPublicHttpsUrl(mcpUrl, "MCP server URL");
+    } catch {
+      return;
+    }
+    const { oauth } = await loadSecrets(agentId);
+    if (!oauth || (!oauth.refreshToken && !oauth.accessToken) || controller.signal.aborted) return;
+    const found = await discover(url, controller.signal);
+    if (!found.revocationEndpoint || controller.signal.aborted) return;
+    const endpoint = assertPublicHttpsUrl(found.revocationEndpoint, "Revocation endpoint");
+    const tokens: [string, string][] = [];
+    if (oauth.refreshToken) tokens.push([oauth.refreshToken, "refresh_token"]);
+    if (oauth.accessToken) tokens.push([oauth.accessToken, "access_token"]);
+    state.attempted = true;
+    await Promise.all(
+      tokens.map(async ([token, hint]) => {
+        try {
+          const body = new URLSearchParams({ token, token_type_hint: hint });
+          if (oauth.clientId) body.set("client_id", oauth.clientId);
+          if (oauth.clientSecret) body.set("client_secret", oauth.clientSecret);
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+            body,
+            redirect: "manual",
+            signal: controller.signal,
+          });
+          if (res.ok && !controller.signal.aborted) state.revoked = true;
+          await res.body?.cancel().catch(() => undefined);
+        } catch {
+          // The local agent is still deleted if the provider cannot revoke its tokens.
+        }
+      }),
+    );
+  };
+  try {
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve();
+      }, 5_000);
+    });
+    await Promise.race([run(), timeout]);
+  } catch {
+    // Best effort: never prevent deletion.
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  return { ...state };
 }
