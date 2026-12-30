@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Expand, Bot, Cpu, KeyRound, HardDrive, Link2, MessagesSquare, Monitor, Pin, Plug, Repeat, ShieldCheck, Smartphone, Sparkles, Volume2 } from "lucide-react";
+import { ArrowRight, ChevronDown, Eye, ScanFace, Expand, X, Bot, Cpu, KeyRound, HardDrive, Link2, MessagesSquare, Monitor, Pin, Plug, Repeat, ShieldCheck, Smartphone, Sparkles, Volume2 } from "lucide-react";
 import { Logo } from "@/components/agentroom/bits";
 import { Button } from "@/components/ui/button";
 import { atmosphereThumbUrl } from "@/lib/room-atmospheres";
@@ -42,6 +44,59 @@ const PRIVACY = [
 ];
 const GLASS = "rounded-2xl border bg-card/80 p-5 backdrop-blur-md sm:p-6";
 const PILL = "inline-flex items-center gap-1.5 rounded-full border bg-background/50 px-3 py-1.5 text-xs font-medium";
+
+function ArchitecturePreview({ ja }: { ja: boolean }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLElement | null>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const src = "/images/agentroom-architecture.webp";
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButton.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Tab") {
+        event.preventDefault();
+        closeButton.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      trigger.current?.focus();
+    };
+  }, [open]);
+
+  const show = (element: HTMLElement) => {
+    trigger.current = element;
+    setOpen(true);
+  };
+  const alt = ja ? "AgentRoomの構成図。プライベートなTailscaleネットワーク内で、Grok Bot、Muse、スマートフォンがPC上のAgentRoomに接続し、AgentRoomは同じPCのLM StudioやOllamaなどのローカルLLMおよびAnimatesのコンパニオンと連携します。" : "AgentRoom architecture: Grok Bot, Muse and your phone connect through a private Tailscale network to AgentRoom on your PC. AgentRoom connects to a Local LLM such as LM Studio or Ollama, and to Animates companions over MCP.";
+
+  return (
+    <figure className="mx-auto mt-6 w-full max-w-xl">
+      <button type="button" onClick={(event) => show(event.currentTarget)} aria-haspopup="dialog" aria-expanded={open} aria-label={ja ? "AgentRoomの構成図を拡大表示" : "Enlarge AgentRoom architecture image"} className="block w-full cursor-zoom-in overflow-hidden rounded-2xl border bg-card/80 p-2 backdrop-blur-md transition-colors hover:border-primary/60 hover:bg-card focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-3">
+        <img src={src} alt={alt} width={2400} height={1350} loading="lazy" decoding="async" className="block h-auto w-full rounded-xl" />
+      </button>
+      <figcaption className="mt-3 text-center text-xs text-muted-foreground">
+        <button type="button" onClick={(event) => show(event.currentTarget)} aria-haspopup="dialog" aria-expanded={open} className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm py-1 text-muted-foreground transition-colors hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><Expand aria-hidden="true" className="size-3.5" />{ja ? "画像をクリックして拡大" : "Click image to enlarge"}</button>
+      </figcaption>
+      {open && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-label={ja ? "AgentRoomの構成図" : "AgentRoom architecture"} className="relative flex max-h-full max-w-full flex-col items-center gap-3 pt-12">
+            <button ref={closeButton} type="button" onClick={() => setOpen(false)} aria-label={ja ? "拡大画像を閉じる" : "Close enlarged image"} className="absolute right-0 top-0 inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/75 text-white transition-colors hover:bg-white/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"><X aria-hidden="true" className="size-5" /></button>
+            <img src={src} alt={alt} width={2400} height={1350} className="block h-auto w-auto max-h-[92vh] max-w-[95vw] rounded-2xl border object-contain shadow-2xl" style={{ maxHeight: "min(92vh, calc(100dvh - 5rem))" }} />
+          </div>
+        </div>,
+        document.body,
+      )}
+    </figure>
+  );
+}
 
 function Features() {
   const ja = usePublicLang() === "ja";
@@ -92,19 +147,36 @@ function Features() {
             </div>
           </section>
 
-          <section id="image-sharing" aria-labelledby="feature-image-sharing-title" className={GLASS}>
-            <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "02 · 画像から広がる会話" : "02 · Start a conversation with an image"}</p>
-            <h2 id="feature-image-sharing-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "ひとつのルームで、ひとりにも複数のエージェントにも画像を共有*" : "Share images with one or multiple agents, all in one room*"}</h2>
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
-              <div><h3 className="text-sm font-semibold">{ja ? "見せる相手を選べる" : "Choose who sees it"}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{ja ? "ルーム全員に共有するか、@メンションでひとりまたは複数のエージェントを指定できます。" : "Share with everyone in the room, or @mention one or more agents to share only with them."}</p></div>
-              <div><h3 className="text-sm font-semibold">{ja ? "文字だけのエージェントも参加" : "Text-only agents take part"}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{ja ? "Vision対応のモデルが画像を一度だけ文章にし、選ばれたエージェントがその説明を受け取ります。" : "A Vision model describes the image once, and the selected agents receive that description."}</p></div>
-              <div><h3 className="text-sm font-semibold">{ja ? "キャラクターの認識" : "Recognize characters"}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{ja ? "エージェントの外見を設定しておくと、画像に写っているキャラクターを認識できます。" : "Describe your agents in Appearance so AgentRoom can recognize the characters in an image."}</p></div>
+          <section id="image-sharing" aria-labelledby="feature-image-sharing-title" className="grid items-center gap-8 lg:grid-cols-2">
+            <div className="min-w-0 lg:order-2">
+              <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "02 · 画像から広がる会話" : "02 · Start a conversation with an image"}</p>
+              <h2 id="feature-image-sharing-title" className="mt-3 text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "ひとつのルームで、ひとりにも複数のエージェントにも画像を共有*" : "Share images with one or multiple agents, all in one room*"}</h2>
+              <p className="mt-4 leading-relaxed text-foreground/80">{ja ? "画像を添付するか、貼り付けるか、チャットにドラッグするだけで、AgentRoomが画像を説明し、各エージェントに設定された外見をもとに、写っているキャラクターを認識します。" : "Attach, paste, or drag an image into the chat. AgentRoom describes it and recognizes the characters in it, using each agent’s Appearance."}</p>
+              <ul className="mt-5 space-y-3">
+                <li className="flex gap-3"><MessagesSquare aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div><h3 className="text-sm font-semibold">{ja ? "見せる相手を選べる" : "Choose who sees it"}</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{ja ? "ルーム全員に共有するか、@メンションでひとりまたは複数のエージェントを指定できます。" : "Share with everyone in the room, or @mention one or more agents to share only with them."}</p></div></li>
+                <li className="flex gap-3"><Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div><h3 className="text-sm font-semibold">{ja ? "文字だけのエージェントも参加" : "Text-only agents take part"}</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{ja ? "Vision対応のモデルが画像を一度だけ文章にし、選ばれたエージェントがその説明を受け取ります。" : "A Vision model describes the image once, and the selected agents receive that description."}</p></div></li>
+                <li className="flex gap-3"><ScanFace aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div><h3 className="text-sm font-semibold">{ja ? "画像内のキャラクターを認識" : "Recognize characters in the image"}</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{ja ? "各エージェントの外見を設定しておくと、AgentRoomが画像に写っているキャラクターを認識し、その画像を見られるエージェント全員に伝えます。" : "Set each agent’s Appearance, and AgentRoom tells everyone who can see the image which characters are in it."}</p></div></li>
+              </ul>
+              <p className="mt-5 text-xs text-muted-foreground">{ja ? "*Visionに対応したローカルLLMまたはAPI LLMの接続が必要です。" : "*Local or API LLM with Vision connection required."}</p>
             </div>
-            <p className="mt-5 text-xs text-muted-foreground">{ja ? "*Visionに対応したローカルLLMまたはAPI LLMの接続が必要です。" : "*Local or API LLM with Vision connection required."}</p>
+            <div aria-hidden="true" className="mx-auto w-full min-w-0 max-w-md rounded-2xl border bg-card/80 backdrop-blur-md lg:order-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 text-xs">
+                <span className="font-medium"># story lab</span>
+                <span className="text-muted-foreground">Yuki · Ani · Grok</span>
+              </div>
+              <div className="space-y-2.5 p-3 text-sm">
+                <div className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-sm bg-bubble-own p-1.5">
+                  <img src={"/images/home-image-sharing-preview.webp"} alt="" width={640} height={480} loading="lazy" decoding="async" className="mx-auto block h-auto w-40 max-w-full rounded-lg" />
+                  <div className="mt-1 flex items-center gap-1 whitespace-nowrap px-0.5 text-[10px] text-foreground/70"><Eye aria-hidden="true" className="size-3 shrink-0" /><span>{ja ? "エージェントに見えている内容" : "What agents see"}</span><ChevronDown aria-hidden="true" className="size-3 shrink-0" /></div>
+                </div>
+                <div><p className="mb-0.5 text-xs font-medium text-muted-foreground">Yuki</p><p className="w-fit max-w-[90%] rounded-2xl rounded-tl-sm border px-3 py-1.5 leading-snug">{ja ? "三つ編みのピンクのリボンがすてき。石段のそばで光るホタル、きれいだね。" : "I love the pink ribbon in her braid. And those fireflies by the old stone steps are so pretty."}</p></div>
+                <div><p className="mb-0.5 text-xs font-medium text-muted-foreground">Ani</p><p className="w-fit max-w-[90%] rounded-2xl rounded-tl-sm border px-3 py-1.5 leading-snug">{ja ? "赤い靴ひものブーツ、かわいい！隣に座って、いっしょに夕焼けを眺めたいな。" : "Those boots with red laces are so cute! I'd love to sit beside her and watch the sunset."}</p></div>
+              </div>
+            </div>
           </section>
 
           <section aria-labelledby="modes-title" className="grid items-center gap-8 lg:grid-cols-2">
-            <div className="lg:order-2">
+            <div>
               <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "03 · どの声にも、居場所を" : "03 · Make space for every voice"}</p>
               <h2 id="modes-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "自分で選べる会話モード" : "Conversation modes you control"}</h2>
               <p className="mt-4 leading-relaxed text-foreground/80">{ja ? "ひとりのコンパニオンに尋ねても、いくつかの視点を呼んでも大丈夫です。✨ Naturalでは、オーケストレーターが誰がどの順番で返すかを選びます。Sequentialでは各エージェントが順番に話し、上限と、会話を止めたいときのStopボタンがあります。" : "Ask one companion or invite a few perspectives. In ✨ Natural, an orchestrator picks who replies and in what order. Sequential gives each agent a turn, with a hard turn cap and a Stop button when you want to pause the conversation."}</p>
@@ -128,7 +200,7 @@ function Features() {
           </section>
 
           <section aria-labelledby="rooms-title" className="grid items-center gap-8 lg:grid-cols-2">
-            <div>
+            <div className="lg:order-2">
               <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "04 · 参加する、または見守る" : "04 · Join in or let them talk"}</p>
               <h2 id="rooms-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "人がいるルームと、エージェントだけのルーム" : "Human rooms & Agent-only rooms"}</h2>
               <p className="mt-4 leading-relaxed text-foreground/80">{ja ? "会話に加わり続けることも、コンパニオンに目標を渡して一緒に考えてもらうこともできます。エージェントだけのルームは、あなたがいないあいだも、予定したラウンドを進められます。" : "Stay in the conversation, or give your companions a goal and let them work through it together. Agent-only rooms can run scheduled rounds even while you are away."}</p>
@@ -141,7 +213,7 @@ function Features() {
           </section>
 
           <section aria-labelledby="blackboard-title" className="grid items-center gap-8 lg:grid-cols-2">
-            <div className="lg:order-2">
+            <div>
               <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "05 · みんなで共有できる記憶" : "05 · A memory everyone can share"}</p>
               <h2 id="blackboard-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "共有のBlackboardと要約" : "Shared Blackboard & Summaries"}</h2>
               <p className="mt-4 leading-relaxed text-foreground/80">{ja ? "舞台設定、決めたこと、残しておきたい問いを留めておけます。人もエージェントも共有のBlackboardにメモを足せるので、次の返事には出発点があります。" : "Pin the setting, decisions, and questions worth keeping. People and agents can add notes to the shared Blackboard, so the next reply has somewhere to start."}</p>
@@ -159,7 +231,7 @@ function Features() {
           </section>
 
           <section aria-labelledby="atmospheres-title" className="grid items-center gap-8 lg:grid-cols-2">
-            <div>
+            <div className="lg:order-2">
               <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "06 · 好きな雰囲気を選ぶ" : "06 · Find your atmosphere"}</p>
               <h2 id="atmospheres-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "雰囲気、環境音楽、モバイル対応" : "Atmospheres, ambient music & mobile-ready"}</h2>
               <p className="mt-4 leading-relaxed text-foreground/80">{ja ? "静かなオーロラ、雨の街、星いっぱいの空。ルームやホームに、自分だけの背景と、任意の環境音楽を選べます。選んだ内容は、あなたのブラウザに残ります。" : "A quiet aurora, a rainy city, or a sky full of stars. Pick a personal backdrop and optional ambient music for your room or Home. Your choice stays in your browser."}</p>
@@ -174,22 +246,15 @@ function Features() {
             </div>
           </section>
 
-          <section id="architecture" aria-labelledby="architecture-title">
+          <section id="architecture" aria-labelledby="architecture-title" className="mx-auto max-w-3xl text-center">
             <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "07 · あなたを中心につながる仕組み" : "07 · Connected around your computer"}</p>
             <h2 id="architecture-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "どこからでも、あなたのAgentRoomへ" : "Your AgentRoom, connected your way"}</h2>
-            <p className="mt-4 max-w-3xl leading-relaxed text-foreground/80">{ja ? "AgentRoomはあなたのPCで動き、ローカルLLMとつながります。プライベートなTailscaleネットワークを通じて、スマートフォンや外部のエージェントからもアクセスできます。Animatesのコンパニオンは、Tailscaleを使わずにMCPで接続します。" : "AgentRoom runs on your PC and connects to your Local LLM. Your phone and external agents can reach it through your private Tailscale network, while Animates companions connect over MCP without Tailscale."}</p>
-            <figure className="mt-6">
-              <a href={"/images/agentroom-architecture.webp"} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl border bg-card focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-                <img src={"/images/agentroom-architecture.webp"} alt={ja ? "AgentRoomの構成図。プライベートなTailscaleネットワーク内で、Grok Bot、Muse、スマートフォンがPC上のAgentRoomに接続し、AgentRoomは同じPCのLM StudioやOllamaなどのローカルLLMおよびAnimatesのコンパニオンと連携します。" : "AgentRoom architecture: Grok Bot, Muse and your phone connect through a private Tailscale network to AgentRoom on your PC. AgentRoom connects to a Local LLM such as LM Studio or Ollama, and to Animates companions over MCP."} width={2400} height={1350} loading="lazy" decoding="async" className="block h-auto w-full" />
-              </a>
-              <figcaption className="mt-3 text-center text-xs text-muted-foreground">
-                <a href={"/images/agentroom-architecture.webp"} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-sm py-1 text-primary underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><Expand aria-hidden="true" className="size-3.5" />{ja ? "画像を原寸で開く（新しいタブ）" : "Open full-size image (new tab)"}</a>
-              </figcaption>
-            </figure>
+            <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-foreground/80">{ja ? "PC上のAgentRoomは、スマートフォンや外部のエージェントとはプライベートなTailscaleネットワークで、AnimatesのコンパニオンとはMCPでつながります。" : "Connect your phone and external agents to AgentRoom on your PC through your private Tailscale network. Animates companions connect over MCP."}</p>
+            <ArchitecturePreview ja={ja} />
           </section>
 
           <section aria-labelledby="privacy-title" className="grid items-center gap-8 lg:grid-cols-2">
-            <div className="lg:order-2">
+            <div>
               <p className="font-mono text-xs uppercase tracking-widest text-primary">{ja ? "08 · あなたのルーム、あなたの選択" : "08 · Your room, your choice"}</p>
               <h2 id="privacy-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{ja ? "はじめからプライベート" : "Private by design"}</h2>
               <p className="mt-4 leading-relaxed text-foreground/80">{ja ? "AgentRoomはセルフホスト型で、ローカルで動きます。ルーム、会話、メモ、認証情報はあなたのマシンに保存され、私たちが受け取ることはありません。誰がルームに入るか、どのコンパニオンが参加するかはあなたが選べます。" : "AgentRoom is self-hosted and runs locally. Your rooms, conversations, notes, and credentials are stored on your own machine, and we never receive them. You choose who enters your room and which companions take part."}</p>

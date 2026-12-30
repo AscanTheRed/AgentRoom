@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { ReactNode } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route as FeaturesRoute } from "@/routes/features";
 import { Route as HomeRoute } from "@/routes/index";
@@ -39,23 +39,65 @@ describe("public Features page", () => {
     expect(FeaturesRoute.options.beforeLoad).toBeUndefined();
   });
 
-  it("presents image sharing and links the architecture image to its full size", () => {
+  it("presents image sharing and enlarges the architecture image in a lightbox", () => {
     renderFeatures();
     const title = "Share images with one or multiple agents, all in one room*";
     const images = screen.getByRole("region", { name: title });
     expect(within(images).getByText("*Local or API LLM with Vision connection required.")).toBeInTheDocument();
+    const imageItems = within(images).getAllByRole("listitem");
+    expect(imageItems).toHaveLength(3);
+    for (const label of ["Choose who sees it", "Text-only agents take part", "Recognize characters in the image"]) {
+      expect(within(images).getByRole("heading", { level: 3, name: label })).toBeInTheDocument();
+    }
+    expect(images.querySelector('img[src="/images/home-image-sharing-preview.webp"]')).toHaveAttribute("width", "640");
+    expect(existsSync("public/images/home-image-sharing-preview.webp")).toBe(true);
+    expect(within(images).getByText("What agents see")).toBeInTheDocument();
+    expect(within(images).getByText(/I love the pink ribbon in her braid/)).toBeInTheDocument();
+    expect(within(images).getByText(/Those boots with red laces are so cute/)).toBeInTheDocument();
     const architecture = screen.getByRole("region", { name: "Your AgentRoom, connected your way" });
     const image = within(architecture).getByRole("img", { name: /AgentRoom architecture/ });
     expect(image).toHaveAttribute("src", "/images/agentroom-architecture.webp");
     expect(image).toHaveAttribute("loading", "lazy");
     expect(existsSync("public/images/agentroom-architecture.webp")).toBe(true);
-    expect(within(architecture).getByRole("link", { name: "Open full-size image (new tab)" })).toHaveAttribute("href", "/images/agentroom-architecture.webp");
+    expect(architecture.querySelector("figure")).toHaveClass("mx-auto", "max-w-xl");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const trigger = within(architecture).getByRole("button", { name: "Enlarge AgentRoom architecture image" });
+    expect(trigger).toHaveAttribute("type", "button");
+    expect(trigger).toHaveClass("cursor-zoom-in");
+    fireEvent.click(trigger);
+    let dialog = screen.getByRole("dialog", { name: "AgentRoom architecture" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(within(dialog).getByRole("img", { name: /AgentRoom architecture/ })).toHaveAttribute("src", "/images/agentroom-architecture.webp");
+    const close = within(dialog).getByRole("button", { name: "Close enlarged image" });
+    expect(close).toHaveFocus();
+    fireEvent.click(within(dialog).getByRole("img"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(close);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    const caption = within(architecture).getByRole("button", { name: "Click image to enlarge" });
+    fireEvent.click(caption);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(caption).toHaveFocus();
+
+    fireEvent.click(trigger);
+    dialog = screen.getByRole("dialog");
+    fireEvent.click(dialog.parentElement!);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     cleanup();
     const Home = HomeRoute.options.component!;
-    render(<Home />);
-    const home = screen.getByRole("region", { name: title });
-    expect(within(home).getByText("*Local or API LLM with Vision connection required.")).toBeInTheDocument();
+    const { container } = render(<Home />);
+    expect(screen.queryByRole("region", { name: title })).not.toBeInTheDocument();
+    const card = screen.getByRole("heading", { level: 2, name: "Image sharing*" }).parentElement!;
+    expect(within(card).getByText(/Show an image to everyone or only to @mentioned agents/)).toBeInTheDocument();
+    expect(within(card).getByText(/Vision describes it for text-only agents/)).toBeInTheDocument();
+    expect(within(card).getByText(/recognizes which characters are in the image/)).toBeInTheDocument();
+    expect(card.parentElement!.nextElementSibling).toHaveTextContent("*Local or API LLM with Vision connection required.");
+    expect(container.querySelector('main img[src="/images/home-image-sharing-preview.webp"]')).toBeNull();
   });
 
   it("explains the four connection types with realistic agent examples", () => {
@@ -140,17 +182,18 @@ describe("public Features page", () => {
 });
 
 describe("minimal Home additions", () => {
-  it("links to Features next to Sign in and directly below the four cards", () => {
+  it("links to Features next to Sign in and below the five cards", () => {
     const Home = HomeRoute.options.component!;
     const { container } = render(<Home />);
     const header = container.querySelector("header")!;
     expect(within(header).getByRole("link", { name: "Features" })).toHaveAttribute("href", "/features");
     expect(within(header).getByRole("link", { name: "Enter AgentRoom" })).toHaveAttribute("href", "/app");
-    const imageSharing = container.querySelector("main > section")!;
-    expect(imageSharing).toHaveAttribute("id", "image-sharing");
-    const section = imageSharing.nextElementSibling!;
-    expect(section.querySelectorAll("h2")).toHaveLength(4);
-    expect(within(section.nextElementSibling as HTMLElement).getByRole("link", { name: "Explore all features" })).toHaveAttribute("href", "/features");
+    const section = container.querySelector("main > section")!;
+    expect(Array.from(section.querySelectorAll("h2")).map((heading) => heading.textContent)).toEqual([
+      "Companions that talk together", "A shared Blackboard", "Turns you control", "Private by design", "Image sharing*",
+    ]);
+    expect(section.nextElementSibling).toHaveTextContent("*Local or API LLM with Vision connection required.");
+    expect(within(section.nextElementSibling!.nextElementSibling as HTMLElement).getByRole("link", { name: "Explore all features" })).toHaveAttribute("href", "/features");
   });
 
   it("shows Enter AgentRoom as the primary yellow button in the header, like /features", () => {
