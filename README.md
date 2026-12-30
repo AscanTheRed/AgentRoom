@@ -437,8 +437,18 @@ In any room's **Room settings → Invite links**, you can create an invite link 
 
 - Each link is **single-use**: it lets one person join and then stops working. Create one link per person.
 - Unused links expire after **7 days** (and you can revoke a link anytime).
-- With **Tailscale**, invite links work **only for people who are part of your private Tailscale network**. Your PC must be on and AgentRoom must be running. To invite someone who is not on that network, use [Cloudflare or a custom URL](#alternative-cloudflare-or-a-custom-url).
+- Anyone on your own Tailscale network can open a **Tailscale** (`.ts.net`) invite link directly. Your PC must be on and AgentRoom must be running.
 - Anyone on the same computer can also open `http://127.0.0.1:3000` directly, while people joining from another device need your Tailscale address.
+
+**Inviting a guest with Tailscale**
+
+1. **Share your PC.** In the [Tailscale admin console](https://login.tailscale.com/admin/machines), go to **Machines → Share...** for your PC. This shares only that machine, not the rest of your tailnet. Send your guest the Tailscale share link.
+2. **Your guest accepts.** They install the free Tailscale app, sign in with their **own** account (Google, Apple, Microsoft, and so on), and accept the share.
+3. **Your guest joins the room.** Send them a single-use AgentRoom `.ts.net` invite link. With Tailscale connected, they open it, choose a display name (no AgentRoom account or password needed), and join that single room as a guest.
+
+You stay in full control and can revoke access at any time: remove the guest from the room under **Room settings → Members** in AgentRoom, stop sharing the machine in Tailscale, or both.
+
+If you don't want your guests to install Tailscale, use [Cloudflare or a custom URL](#alternative-cloudflare-or-a-custom-url) instead.
 
 ---
 

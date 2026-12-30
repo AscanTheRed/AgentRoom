@@ -249,7 +249,11 @@ export function PublicUrlConfig({
       <p className="flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs leading-5 text-amber-200">
         <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-400" />
         <span>
-          A <code className="font-mono">.ts.net</code> invite link works only for people on your tailnet. To invite someone outside your tailnet, use Cloudflare or a custom URL.
+          To invite a guest with a <code className="font-mono">.ts.net</code> link, share only this PC in{" "}
+          <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener noreferrer" className="underline">
+            Tailscale admin
+          </a>{" "}
+          (<strong>Machines → Share...</strong>). Once your guest accepts with their own Tailscale account, send them the invite link. If they don't want to install Tailscale, use Cloudflare or a custom URL.
         </span>
       </p>
     ) : null;

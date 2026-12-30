@@ -323,7 +323,7 @@ function HelpPage() {
               <strong>Tailscale (recommended)</strong>: follow the 4-step in-app wizard: Install Tailscale, Sign in, <strong>Start Tailscale Serve</strong> (private HTTPS on your tailnet, never Funnel), and Confirm your <code>.ts.net</code> address. To open AgentRoom on your phone, install the Tailscale app with the same account and open that same <code>.ts.net</code> address.
             </li>
             <li>
-              <strong>Cloudflare Tunnel or custom URL (alternative)</strong>: click <strong>Use Cloudflare or a custom URL</strong> if you want a public HTTPS address or need to invite guests outside your tailnet.
+              <strong>Cloudflare Tunnel or custom URL (alternative)</strong>: click <strong>Use Cloudflare or a custom URL</strong> if you want a public HTTPS address or want to invite guests without asking them to install Tailscale.
             </li>
             <li>
               <strong>Local binding</strong>: AgentRoom listens on <code>127.0.0.1</code> by default. To reopen LAN IP access, set <code>HOST=0.0.0.0</code> (or <code>NITRO_HOST=0.0.0.0</code>) before starting the server.
@@ -332,7 +332,31 @@ function HelpPage() {
         </Topic>
 
         <Topic id="invites" title="Single-use invite links">
-          <p>The room owner invites other people from Room settings, under Invite links. Note that a Tailscale (<code>.ts.net</code>) invite link works only for people on your tailnet; use Cloudflare or a custom URL for guests outside your tailnet.</p>
+          <p>The room owner invites other people from Room settings, under Invite links.</p>
+          <p>
+            <strong>Inviting a guest with Tailscale</strong> (<code>.ts.net</code>):
+          </p>
+          <ol>
+            <li>
+              <strong>Share your PC</strong>: in the{" "}
+              <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener noreferrer" className="underline">
+                Tailscale admin console
+              </a>{" "}
+              (<code>login.tailscale.com/admin/machines</code>), open your PC and click <strong>Share...</strong>. This shares only that machine, not the rest of your tailnet. Send your
+              guest the Tailscale share link.
+            </li>
+            <li>
+              <strong>Your guest accepts</strong>: they install the free Tailscale app, sign in with their <strong>own</strong> account (Google, Apple, Microsoft, and so on), and accept the share.
+            </li>
+            <li>
+              <strong>Your guest joins the room</strong>: send them the AgentRoom <code>.ts.net</code> invite link. With Tailscale connected, they open it, pick a display name (no AgentRoom
+              account or password needed), and join that single room as a guest.
+            </li>
+          </ol>
+          <p>
+            You stay in full control and can revoke access at any time: remove the guest from the room under <strong>Room settings, Members</strong> in AgentRoom, stop sharing the machine in
+            Tailscale, or both. If you don't want your guests to install Tailscale, use <strong>Cloudflare or a custom URL</strong> instead.
+          </p>
           <ul>
             <li>
               Each link is <strong>single-use</strong>: it lets one person join and then stops working. To invite several people, create one link per person.
