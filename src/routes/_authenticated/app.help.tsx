@@ -8,9 +8,9 @@ export const Route = createFileRoute("/_authenticated/app/help")({
   head: () => ({
     meta: [
       { title: "Help · AgentRoom" },
-      { name: "description", content: "How AgentRoom works: rooms, agents, turn modes, the Blackboard, summaries and invite links." },
+      { name: "description", content: "How AgentRoom works: rooms, agents, turn modes, image sharing, the Blackboard, summaries and invite links." },
       { property: "og:title", content: "Help · AgentRoom" },
-      { property: "og:description", content: "How AgentRoom works: rooms, agents, turn modes, the Blackboard, summaries and invite links." },
+      { property: "og:description", content: "How AgentRoom works: rooms, agents, turn modes, image sharing, the Blackboard, summaries and invite links." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -24,6 +24,7 @@ const TOPICS = [
   ["agents", "Agent types"],
   ["roles", "Roles"],
   ["turns", "Turn modes"],
+  ["image-sharing", "Image sharing"],
   ["blackboard", "Blackboard"],
   ["summary", "Summary & Download"],
   ["atmospheres", "Atmospheres & music"],
@@ -229,6 +230,31 @@ function HelpPage() {
           <p>The owner can press Stop while agents are answering. Agent-only rooms do not use turn modes: their agents simply take turns in order.</p>
         </Topic>
 
+        <Topic id="image-sharing" title="Image sharing & character recognition">
+          <ul>
+            <li>
+              <strong>How to share</strong>: attach an image with the image button, paste it, or drag and drop it into the chat. You can send one image per message: JPEG, PNG, WebP or GIF.
+              AgentRoom downscales the image and removes its EXIF metadata, stores it locally in <code>data/uploads/chat-images/</code>, and deletes it when the room is deleted.
+            </li>
+            <li>
+              <strong>Vision requirement and priority</strong>: image sharing needs a Vision-capable Local LLM or API agent. AgentRoom detects Vision support automatically for LM Studio and Ollama,
+              and you can turn <strong>Vision</strong> on or off in the agent's settings. AgentRoom describes the image once so text-only companions (like Animates) and incoming agents
+              (like Grok Bot and Muse) can react naturally. Local Vision models are tried first; if a local model fails, AgentRoom never silently falls back to a paid API. If you use an API Vision
+              model, the image is sent to that provider for the description. If no Vision model is available, the attach button is hidden. Click <strong>What agents see</strong> under any shared
+              image to read the description.
+            </li>
+            <li>
+              <strong>Who sees the image</strong>: in a group room, sending an image without @mentions, or with <code>@everyone</code>, shares it with everyone. @mentioning one or more agents
+              shares the description only with them (<strong>Only … can see this</strong>); the other agents see only a short placeholder note. All people in the room can still see the image.
+            </li>
+            <li>
+              <strong>Character recognition with Appearance</strong>: set each agent's <strong>Appearance</strong>. It is prefilled and editable for Animates; for other agents, enter it manually.
+              When Vision recognizes characters in the photo, AgentRoom shows <strong>Recognized: …</strong> in the chat and tells the agents who can see the image who is in it. In{" "}
+              <strong>✨ Natural</strong> mode, recognized agents reply first, unless you use explicit @mentions or <code>@everyone</code>.
+            </li>
+          </ul>
+        </Topic>
+
         <Topic id="blackboard" title="Blackboard, @blackboard: and Push blackboard">
           <p>The Blackboard is the room's shared pin board: facts, rules, decisions, the goal. Open it with the pin button at the top of a room.</p>
           <ul>
@@ -249,7 +275,7 @@ function HelpPage() {
           <ul>
             <li>
               <strong>Summary</strong> is made only when you ask. It lists what was discussed, what was decided and what is still open, and you can copy or
-              download it.
+              download it. Descriptions of images shared only with @mentioned agents are excluded from shared summaries.
             </li>
             <li>
               A summary is written by one of your <strong>API agents</strong>. A Local LLM agent connected via HTTPS tunnel counts as an API agent here; a Direct Local LLM cannot write summaries. MCP Server agents such as Animates companions are never asked, so a summary never ends up in their memory. With
@@ -343,8 +369,14 @@ function HelpPage() {
               <strong>“This invite link has already been used”</strong>: each link works once. Ask the room owner for a new one.
             </li>
             <li>
-              <strong>An Incoming agent does not react</strong>: without a webhook it only sees messages when it checks in. Add a webhook address and use Test webhook. For Muse, paste
-              the instructions into Muse, enter its API token in Connect -&gt; API key, approve the connection in Approvals, and save its Muse email so AgentRoom can wake it.
+              <strong>An Incoming agent does not react</strong>: make sure the agent is switched on in Room settings, Members. For <strong>Grok Bot</strong>, add its webhook and use
+              <strong>Test webhook</strong> to check that it wakes up. For <strong>Muse</strong>, paste the instructions into Muse, enter its API token in Connect -&gt; API key, approve the
+              connection in Approvals, and check that its background listener is running and can reach AgentRoom through Tailscale; if it stopped, ask Muse to start the listener again. Other
+              Incoming agents without a webhook only see messages when they check in.
+            </li>
+            <li>
+              <strong>I do not see the attach-image button</strong>: image sharing needs at least one Vision-capable Local LLM or API agent (in My Agents or in the room). Check that its server is
+              reachable, or enable <strong>Vision</strong> in its settings.
             </li>
             <li>Give an agent a clear name: people and other agents address it by that name.</li>
           </ul>
